@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>X.gd Link Shortener & QR Studio</title>
-  
+  <title>TheMuiz Link &amp; QR Studio — X.gd + ImgBB All-in-One</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Google Fonts: Prompt & JetBrains Mono -->
+
+  <!-- Google Fonts: Sarabun & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  
-  <!-- QRious Library for QR Code Generation -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+  <!-- QRCode.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -25,895 +25,1158 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Prompt', 'sans-serif'],
+            sans: ['Sarabun', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
-            slate: {
-              850: '#151e32',
-              925: '#0b1120',
-            }
+            void: '#090d16',
+            panel: '#0f172a',
           }
         }
       }
-    }
+    };
   </script>
 
   <style>
-    /* Custom Scrollbar for Dark Mode */
+    /* Custom Dark Scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #0f172a;
+      background: #090d16;
     }
     ::-webkit-scrollbar-thumb {
-      background: #334155;
+      background: #1e293b;
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+      background: #334155;
     }
 
-    /* Smooth transitions */
-    .transition-all-200 {
+    /* Smooth Transitions */
+    .smooth {
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    /* Custom Toggle Switch */
-    .toggle-checkbox:checked {
-      right: 0;
-      border-color: #6366f1;
-    }
-    .toggle-checkbox:checked + .toggle-label {
-      background-color: #6366f1;
-    }
-
-    /* Color input styling */
+    /* Color Input Reset */
     input[type="color"] {
       -webkit-appearance: none;
+      appearance: none;
       border: none;
       padding: 0;
+      background: transparent;
     }
     input[type="color"]::-webkit-color-swatch-wrapper {
       padding: 0;
     }
     input[type="color"]::-webkit-color-swatch {
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 0.375rem;
+    }
+
+    /* Drag-over dropzone state */
+    .dropzone-active {
+      border-color: #22d3ee !important;
+      background-color: rgba(34, 211, 238, 0.08) !important;
+      transform: scale(0.995);
+    }
+
+    /* Hide offscreen QRCode.js staging container */
+    #qrStagingContainer {
+      position: absolute;
+      left: -99999px;
+      top: -99999px;
+      visibility: hidden;
+      pointer-events: none;
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-200 font-sans min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="bg-[#090d16] text-slate-200 font-sans min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-cyan-200">
 
-  <!-- Toast Notification Container (No sticky header, floating toast only) -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- Static Compact Header (Scrolls naturally out of view) -->
-  <header class="w-full border-b border-slate-800/80 bg-slate-900/50">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-          <i class="fa-solid fa-link text-sm"></i>
+  <!-- Static Compact Header (Scrolls away naturally, never sticky/fixed) -->
+  <header class="w-full border-b border-slate-800/80 bg-[#0f172a]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 shrink-0">
+          <i class="fa-solid fa-qrcode text-base"></i>
         </div>
         <div>
-          <h1 class="text-base font-semibold tracking-tight text-white leading-none flex items-center gap-2">
-            X.gd Studio
-            <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">API v1.0</span>
-          </h1>
-          <p class="text-[11px] text-slate-400 mt-0.5">ย่อลิงก์ด่วน & สร้างคิวอาร์โค้ดครบวงจร</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">
+              TheMuiz Link &amp; QR Studio
+            </h1>
+            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              X.gd + ImgBB Pro
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">ย่อลิงก์ความเร็วสูง • อัปโหลดรูปภาพเป็นลิงก์ • สตูดิโอสร้าง QR Code ครบวงจร</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="toggleApiPanelBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/80 flex items-center gap-1.5 transition-all-200">
+        <button id="openApiModalBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 text-xs font-medium flex items-center gap-2 smooth">
           <i class="fa-solid fa-key text-cyan-400"></i>
-          <span class="hidden sm:inline">ตั้งค่า API Key</span>
-          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="hidden sm:inline">ตั้งค่า API Keys</span>
+          <span id="apiStatusIndicator" class="w-2 h-2 rounded-full bg-emerald-400" title="API Key พร้อมใช้งาน"></span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 space-y-6">
-
-    <!-- Collapsible API Key Configuration Drawer -->
-    <section id="apiConfigPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
-      <div class="flex items-start justify-between gap-4 mb-3">
-        <div>
-          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
-            <i class="fa-solid fa-shield-halved text-indigo-400"></i>
-            การตั้งค่า X.gd API Key
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">คีย์จะถูกบันทึกไว้ในเบราว์เซอร์ของคุณ (LocalStorage) เพื่อความสะดวกในการใช้งาน</p>
-        </div>
-        <button id="closeApiPanelBtn" type="button" class="text-slate-400 hover:text-white p-1">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+  <!-- Inline Notification Banner (Inside normal document flow, never floating/fixed) -->
+  <div id="statusBannerContainer" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 hidden">
+    <div id="statusBanner" class="rounded-xl px-4 py-3 border text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <i id="statusBannerIcon" class="fa-solid fa-circle-info text-base"></i>
+        <span id="statusBannerText"></span>
       </div>
+      <button id="closeBannerBtn" type="button" class="text-slate-400 hover:text-white p-1" aria-label="ปิดการแจ้งเตือน">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
 
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <div class="relative flex-1">
-          <input id="apiKeyInput" type="password" value="9f97a3dea3d903267449a576062c97e3" placeholder="กรอก X.gd API Key 32 หลัก..." 
-            class="w-full bg-slate-950 border border-slate-700/90 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl pl-3.5 pr-10 py-2 text-xs font-mono text-slate-200 outline-none">
-          <button id="toggleKeyVisibilityBtn" type="button" title="แสดง/ซ่อนรหัส" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
-            <i class="fa-regular fa-eye"></i>
+  <!-- Main 2-Column Workspace -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: 4-Mode Generator Workspace (7 cols on lg) -->
+      <section class="lg:col-span-7 bg-[#0f172a] border border-slate-800/90 rounded-2xl shadow-2xl overflow-hidden">
+
+        <!-- 4 Mode Navigation Tabs -->
+        <div role="tablist" class="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1.5">
+          <button type="button" role="tab" data-tab="shorten" aria-selected="true"
+            class="mode-tab py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md smooth">
+            <i class="fa-solid fa-link"></i>
+            <span>ย่อลิงก์ X.gd</span>
+          </button>
+
+          <button type="button" role="tab" data-tab="article" aria-selected="false"
+            class="mode-tab py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70 smooth">
+            <i class="fa-solid fa-file-lines text-emerald-400"></i>
+            <span>บทความออนไลน์</span>
+          </button>
+
+          <button type="button" role="tab" data-tab="image" aria-selected="false"
+            class="mode-tab py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70 smooth">
+            <i class="fa-regular fa-image text-cyan-400"></i>
+            <span>รูปภาพเป็นลิงก์</span>
+          </button>
+
+          <button type="button" role="tab" data-tab="customqr" aria-selected="false"
+            class="mode-tab py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70 smooth">
+            <i class="fa-solid fa-wand-magic-sparkles text-violet-400"></i>
+            <span>QR อเนกประสงค์</span>
           </button>
         </div>
-        <div class="flex gap-2">
-          <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-all-200 flex items-center gap-1.5">
-            <i class="fa-solid fa-check"></i> บันทึก
-          </button>
-          <button id="resetApiKeyBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition-all-200" title="คืนค่าเริ่มต้น">
-            <i class="fa-solid fa-rotate-left"></i> ค่าเริ่มต้น
-          </button>
-        </div>
-      </div>
-    </section>
 
-    <!-- Primary URL Shortener & Options Card -->
-    <section class="bg-slate-900 border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-xl">
-      <form id="shortenForm" class="space-y-5" novalidate>
-        
-        <!-- Original URL Input Group -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <label for="originalUrl" class="text-sm font-medium text-slate-200 flex items-center gap-2">
-              <i class="fa-solid fa-globe text-cyan-400"></i>
-              ลิงก์ต้นฉบับที่ต้องการย่อ (Destination URL)
-            </label>
-            <span class="text-[11px] text-slate-400">เติม https:// ให้อัตโนมัติ</span>
-          </div>
-
-          <div class="relative flex items-center">
-            <input id="originalUrl" type="url" required placeholder="วางลิงก์ยาวๆ ที่นี่ เช่น https://example.com/very/long/path..." 
-              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl pl-4 pr-24 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition-all-200">
-            
-            <div class="absolute right-2 flex items-center gap-1">
-              <button id="clearUrlBtn" type="button" title="ล้างข้อความ" class="hidden p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800/80 transition-all-200">
-                <i class="fa-solid fa-circle-xmark"></i>
-              </button>
-              <button id="pasteUrlBtn" type="button" title="วางจากคลิปบอร์ด" class="px-2.5 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 flex items-center gap-1.5 transition-all-200">
-                <i class="fa-regular fa-paste text-cyan-400"></i>
-                <span>วาง</span>
-              </button>
-            </div>
-          </div>
-          <p id="urlErrorMsg" class="hidden text-xs text-rose-400 mt-1.5 flex items-center gap-1">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <span>กรุณากรอกลิงก์ URL ที่ถูกต้อง</span>
-          </p>
-        </div>
-
-        <!-- Custom Link Options Grid -->
-        <div class="pt-2 border-t border-slate-800/80">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <i class="fa-solid fa-sliders text-indigo-400"></i>
-              ตัวเลือกกำหนดลิงก์เพิ่มเติม
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            
-            <!-- Custom Alias (shortid) -->
-            <div class="lg:col-span-7 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
-              <div class="flex items-center justify-between mb-1.5">
-                <label for="customAlias" class="text-xs font-medium text-slate-300">
-                  กำหนดชื่อย่อเอง (Custom Alias) <span class="text-slate-500 font-normal">- ไม่บังคับ</span>
+        <!-- TAB 1: X.gd URL SHORTENER -->
+        <div id="panel-shorten" class="tab-panel p-5 sm:p-6 space-y-5">
+          <form id="shortenForm" class="space-y-5" novalidate>
+            <!-- Long URL Input -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="longUrlInput" class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                  <i class="fa-solid fa-globe text-cyan-400"></i>
+                  <span>ลิงก์ปลายทางที่ต้องการย่อ (Destination URL)</span>
                 </label>
-                <span id="aliasCounter" class="text-[11px] font-mono text-slate-500">0 / 15</span>
+                <span class="text-[11px] text-slate-400">เติม https:// ให้อัตโนมัติ</span>
               </div>
 
-              <div class="flex items-center gap-2">
-                <div class="flex-1 flex items-center bg-slate-950 border border-slate-700/90 focus-within:border-indigo-500 rounded-lg overflow-hidden">
-                  <span class="pl-3 pr-1.5 py-2 text-xs font-mono text-slate-400 select-none bg-slate-900/80 border-r border-slate-800">x.gd/</span>
-                  <input id="customAlias" type="text" maxlength="15" placeholder="สุ่มอัตโนมัติ (หรือ 6-15 ตัว)" 
-                    class="w-full bg-transparent px-2.5 py-2 text-xs font-mono text-white placeholder-slate-600 outline-none">
+              <div class="relative flex items-center">
+                <input id="longUrlInput" type="url" required placeholder="วางลิงก์ยาวๆ ที่นี่ เช่น https://example.com/article/2026..."
+                  class="w-full bg-slate-950 border border-slate-700/90 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-xl pl-4 pr-28 py-3.5 text-sm text-white placeholder-slate-500 outline-none smooth">
+
+                <div class="absolute right-2 flex items-center gap-1">
+                  <button id="clearLongUrlBtn" type="button" title="ล้างข้อความ" class="hidden p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 smooth">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                  </button>
+                  <button id="pasteLongUrlBtn" type="button" title="วางลิงก์จากคลิปบอร์ด" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 smooth">
+                    <i class="fa-regular fa-paste text-cyan-400"></i>
+                    <span>วางลิงก์</span>
+                  </button>
                 </div>
-                <button id="randomAliasBtn" type="button" title="สุ่มชื่อย่อ 6 ตัวอักษร" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 transition-all-200">
-                  <i class="fa-solid fa-dice text-cyan-400"></i>
-                  <span>สุ่มชื่อ</span>
-                </button>
               </div>
-
-              <div class="mt-2 flex items-center justify-between text-[11px]">
-                <span id="aliasValidationHint" class="text-slate-500">ใช้ได้เฉพาะ a-z, A-Z, 0-9 และ _ (ความยาว 6-15 ตัวอักษร)</span>
-              </div>
+              <p id="longUrlError" class="hidden text-xs text-rose-400 mt-1.5 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>กรุณากรอก URL ปลายทางให้ถูกต้อง</span>
+              </p>
             </div>
 
-            <!-- Analytics & Bot Filter Toggles -->
-            <div class="lg:col-span-5 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-center gap-3">
-              
-              <!-- Analytics Toggle -->
-              <div class="flex items-center justify-between">
-                <div>
-                  <div class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
-                    <i class="fa-solid fa-chart-simple text-indigo-400"></i>
-                    เปิดการวิเคราะห์ (Analytics)
+            <!-- Custom Alias & Analytics Options -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
+              <!-- Custom Alias (shortid) -->
+              <div class="md:col-span-7 bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label for="shortIdInput" class="text-xs font-semibold text-slate-200">
+                    ตั้งชื่อท้ายลิงก์เอง (Custom Alias)
+                  </label>
+                  <span id="shortIdCounter" class="text-[11px] font-mono text-slate-400">0 / 15</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 flex items-center bg-slate-950 border border-slate-700 focus-within:border-indigo-500 rounded-lg overflow-hidden">
+                    <span class="px-3 py-2 text-xs font-mono text-cyan-400 bg-slate-900 border-r border-slate-800 select-none">x.gd/</span>
+                    <input id="shortIdInput" type="text" maxlength="15" placeholder="สุ่มอัตโนมัติ (6-15 ตัว)"
+                      class="w-full bg-transparent px-2.5 py-2 text-xs font-mono text-white placeholder-slate-600 outline-none">
                   </div>
-                  <p class="text-[11px] text-slate-500">เก็บสถิติจำนวนคลิกและอุปกรณ์</p>
+                  <button id="generateAliasBtn" type="button" title="สุ่มชื่อท้ายลิงก์ 8 ตัวอักษร" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 shrink-0 smooth">
+                    <i class="fa-solid fa-dice text-cyan-400"></i>
+                    <span>สุ่มชื่อ</span>
+                  </button>
                 </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input id="analyticsToggle" type="checkbox" checked class="sr-only peer">
-                  <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
-                </label>
+
+                <p id="shortIdHint" class="text-[11px] text-slate-400">
+                  รองรับ A-Z, a-z, 0-9 และ _ ความยาว 6-15 ตัวอักษร (เว้นว่างไว้เพื่อสุ่ม)
+                </p>
               </div>
 
-              <div class="border-t border-slate-800/80"></div>
-
-              <!-- Filter Bots Toggle -->
-              <div id="filterBotsWrapper" class="flex items-center justify-between transition-opacity duration-200">
-                <div>
-                  <div class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
-                    <i class="fa-solid fa-robot text-cyan-400"></i>
-                    กรองทราฟฟิกบอท (Filter Bots)
+              <!-- Analytics & Bot Filter Toggles -->
+              <div class="md:col-span-5 bg-slate-950/70 border border-slate-800 rounded-xl p-4 flex flex-col justify-center gap-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                      <i class="fa-solid fa-chart-line text-indigo-400"></i>
+                      <span>เก็บสถิติเข้าชม</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Analytics (เปิดเป็นค่าเริ่มต้น)</p>
                   </div>
-                  <p class="text-[11px] text-slate-500">ไม่นับยอดคลิกจากบอทอัตโนมัติ</p>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input id="analyticsCheck" type="checkbox" checked class="sr-only peer">
+                    <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                  </label>
                 </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input id="filterBotsToggle" type="checkbox" class="sr-only peer">
-                  <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-600"></div>
-                </label>
+
+                <div class="border-t border-slate-800/80"></div>
+
+                <div id="botFilterRow" class="flex items-center justify-between gap-2 smooth">
+                  <div>
+                    <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                      <i class="fa-solid fa-robot text-cyan-400"></i>
+                      <span>กรองทราฟฟิกบอท</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Filter Bots (ไม่นับคลิกจากบอท)</p>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input id="filterBotsCheck" type="checkbox" class="sr-only peer">
+                    <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-cyan-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                  </label>
+                </div>
               </div>
-
-            </div>
-          </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-col sm:flex-row gap-3 pt-1">
-          <button id="submitShortenBtn" type="submit" class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all-200">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>ย่อลิงก์ & สร้าง QR Code</span>
-          </button>
-
-          <button id="qrOnlyBtn" type="button" class="sm:w-auto py-3.5 px-5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700 font-medium text-sm flex items-center justify-center gap-2 transition-all-200" title="สร้าง QR Code จากลิงก์ด้านบนทันทีโดยไม่ผ่านระบบย่อลิงก์">
-            <i class="fa-solid fa-qrcode text-cyan-400"></i>
-            <span>สร้างเฉพาะ QR Code</span>
-          </button>
-        </div>
-
-      </form>
-    </section>
-
-    <!-- Result & QR Code Studio Section (Revealed on Action) -->
-    <section id="resultSection" class="hidden bg-slate-900 border border-indigo-500/30 rounded-2xl p-5 sm:p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-800">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <h2 id="resultHeaderTitle" class="text-sm font-semibold text-white">ผลลัพธ์ลิงก์ย่อและคิวอาร์โค้ดพร้อมใช้งาน</h2>
-        </div>
-        <span id="resultBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">X.gd Shortened</span>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- Left Column: Short Link Details & Metadata (7 cols) -->
-        <div class="lg:col-span-7 space-y-4">
-          
-          <!-- Short URL Box -->
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
-            <div class="text-[11px] text-slate-400 mb-1.5 flex items-center justify-between">
-              <span>ลิงก์ปลายทางสำหรับแชร์</span>
-              <span id="proxyNoticeBadge" class="hidden text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">เชื่อมต่อผ่านโหมดสำรอง CORS</span>
             </div>
 
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <input id="resultShortUrl" type="text" readonly value="https://x.gd/example" 
-                class="flex-1 bg-slate-900 border border-slate-700/80 rounded-lg px-3.5 py-2.5 text-base font-mono font-semibold text-cyan-300 outline-none select-all">
-              
+            <!-- Submit Button -->
+            <button id="shortenSubmitBtn" type="submit"
+              class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 hover:from-indigo-500 hover:via-violet-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 smooth">
+              <i class="fa-solid fa-bolt"></i>
+              <span>ย่อลิงก์ X.gd และสร้าง QR Code ทันที</span>
+            </button>
+          </form>
+
+          <!-- Latest Shortened Output Box -->
+          <div id="shortenOutputBox" class="hidden bg-slate-950 border border-indigo-500/40 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>ย่อลิงก์สำเร็จพร้อมใช้งาน!</span>
+              </span>
+              <span id="corsRouteBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Direct API</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="shortenedResultInput" type="text" readonly
+                class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2.5 text-sm font-mono font-bold text-cyan-300 outline-none select-all">
               <div class="flex gap-2">
-                <button id="copyResultBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all-200">
+                <button id="copyShortResultBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth">
                   <i class="fa-regular fa-copy"></i>
                   <span>คัดลอกลิงก์</span>
                 </button>
-                <a id="openResultLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-all-200" title="เปิดลิงก์ในแท็บใหม่">
+                <a id="visitShortResultLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 smooth" title="เปิดลิงก์ในแท็บใหม่">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                  <span class="sm:hidden">เปิดลิงก์</span>
                 </a>
               </div>
             </div>
 
-            <!-- Original URL reference -->
-            <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-start gap-2 text-xs text-slate-400">
-              <i class="fa-solid fa-turn-up rotate-90 text-slate-600 mt-1"></i>
-              <p id="resultOriginalUrl" class="break-all line-clamp-2 font-mono text-[11px] text-slate-400">https://example.com</p>
+            <div class="text-[11px] text-slate-400 font-mono truncate pt-1 border-t border-slate-800/80">
+              ต้นฉบับ: <span id="shortenedOriginalText" class="text-slate-300"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: LONG TEXT / ARTICLE ONLINE PAGE + X.GD SHORTENER -->
+        <div id="panel-article" class="tab-panel hidden p-5 sm:p-6 space-y-5">
+          <div class="bg-slate-950/80 border border-emerald-500/25 rounded-lg px-3 py-2 flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-book-open-reader text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white leading-snug">สร้างหน้าเว็บบทความ + ย่อลิงก์ X.gd</div>
+              <p class="text-[11px] text-slate-400 leading-snug">วางข้อความยาวๆ ได้เลย ระบบทำหน้าอ่านออนไลน์ ลิงก์สั้น และ QR ให้อัตโนมัติ</p>
             </div>
           </div>
 
-          <!-- Status Chips -->
-          <div id="resultMetaChips" class="grid grid-cols-2 gap-3">
-            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-                <i class="fa-solid fa-chart-pie text-sm"></i>
+          <form id="articleForm" class="space-y-4" novalidate>
+            <!-- Title & Author Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div class="sm:col-span-8">
+                <label for="articleTitleInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
+                  หัวข้อเรื่อง / ชื่อบทความ <span class="text-rose-400">*</span>
+                </label>
+                <input id="articleTitleInput" type="text" maxlength="250" required placeholder="เช่น ประกาศสำคัญ, คู่มือการใช้งาน, รายละเอียดสินค้า..."
+                  class="w-full bg-slate-950 border border-slate-700/90 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none smooth">
               </div>
-              <div>
-                <div class="text-[11px] text-slate-400">การวิเคราะห์สถิติ</div>
-                <div id="metaAnalyticsVal" class="text-xs font-semibold text-white">เปิดใช้งาน</div>
+
+              <div class="sm:col-span-4">
+                <label for="articleAuthorInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
+                  ชื่อผู้เขียน (ไม่บังคับ)
+                </label>
+                <input id="articleAuthorInput" type="text" maxlength="120" placeholder="เช่น TheMuiz"
+                  class="w-full bg-slate-950 border border-slate-700/90 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none smooth">
               </div>
             </div>
 
-            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-                <i class="fa-solid fa-shield-cat text-sm"></i>
+            <!-- Long Text / Article Content Textarea -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5 gap-2">
+                <label for="articleContentInput" class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                  <i class="fa-solid fa-align-left text-emerald-400"></i>
+                  <span>เนื้อหาข้อความยาว / บทความ (ไม่จำกัดความยาว) <span class="text-rose-400">*</span></span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <span id="articleCharCounter" class="text-[11px] font-mono text-slate-400">0 ตัวอักษร</span>
+                  <button id="pasteArticleBtn" type="button" title="วางข้อความจากคลิปบอร์ด" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium flex items-center gap-1 smooth">
+                    <i class="fa-regular fa-paste text-cyan-400"></i>
+                    <span>วาง</span>
+                  </button>
+                  <button id="clearArticleBtn" type="button" title="ล้างเนื้อหา" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 text-[11px] font-medium smooth">
+                    ล้าง
+                  </button>
+                </div>
+              </div>
+
+              <textarea id="articleContentInput" rows="8" required placeholder="พิมพ์หรือวางข้อความยาวๆ บทความ โน้ต หรือรายละเอียดทั้งหมดที่นี่ ระบบจะจัดย่อหน้าให้อ่านง่ายบนมือถืออัตโนมัติ..."
+                class="w-full bg-slate-950 border border-slate-700/90 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 outline-none leading-relaxed smooth"></textarea>
+            </div>
+
+            <!-- Optional Custom Alias for Shortened Link -->
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <label for="articleShortIdInput" class="text-xs font-semibold text-slate-200 block">
+                  ตั้งชื่อท้ายลิงก์ X.gd เอง (ไม่บังคับ)
+                </label>
+                <p class="text-[11px] text-slate-400">A-Z, a-z, 0-9 และ _ ความยาว 6-15 ตัวอักษร</p>
+              </div>
+              <div class="flex items-center bg-slate-950 border border-slate-700 focus-within:border-emerald-500 rounded-lg overflow-hidden sm:w-64">
+                <span class="px-3 py-2 text-xs font-mono text-cyan-400 bg-slate-900 border-r border-slate-800 select-none">x.gd/</span>
+                <input id="articleShortIdInput" type="text" maxlength="15" placeholder="สุ่มอัตโนมัติ"
+                  class="w-full bg-transparent px-2.5 py-2 text-xs font-mono text-white placeholder-slate-600 outline-none">
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button id="publishArticleBtn" type="submit"
+              class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 smooth">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>สร้างเว็บอ่านออนไลน์ + ย่อลิงก์ X.gd และสร้าง QR ทันที</span>
+            </button>
+          </form>
+
+          <!-- Published Article Output Box -->
+          <div id="articleOutputBox" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>สร้างหน้าเว็บอ่านออนไลน์และย่อลิงก์ X.gd สำเร็จ!</span>
+              </span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Telegraph + X.gd</span>
+            </div>
+
+            <!-- Shortened X.gd Link -->
+            <div class="space-y-1">
+              <label class="text-[11px] text-cyan-300 font-semibold">ลิงก์สั้น X.gd (พร้อมแชร์และสร้าง QR Code แล้ว):</label>
+              <div class="flex items-center gap-2">
+                <input id="articleShortUrlOutput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono font-bold text-cyan-300 outline-none select-all">
+                <button type="button" data-copy-target="articleShortUrlOutput" class="quick-copy-btn px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 smooth">
+                  <i class="fa-regular fa-copy"></i> คัดลอก
+                </button>
+                <a id="visitArticleShortLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth" title="เปิดลิงก์ย่อในแท็บใหม่">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- Full Online Article URL (Telegraph) -->
+            <div class="space-y-1">
+              <label class="text-[11px] text-slate-400 font-medium">ลิงก์หน้าอ่านบทความต้นฉบับ (Online Article Page):</label>
+              <div class="flex items-center gap-2">
+                <input id="articleTelegraphUrlOutput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-300 outline-none select-all">
+                <button type="button" data-copy-target="articleTelegraphUrlOutput" class="quick-copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth">
+                  <i class="fa-regular fa-copy"></i> คัดลอก
+                </button>
+                <a id="visitArticleTelegraphLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth" title="เปิดดูหน้าบทความออนไลน์">
+                  <i class="fa-solid fa-book-open"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: IMAGE TO LINK & QR (ImgBB) -->
+        <div id="panel-image" class="tab-panel hidden p-5 sm:p-6 space-y-5">
+          <!-- Auto-Shorten Option Switch -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-wand-sparkles text-sm"></i>
               </div>
               <div>
-                <div class="text-[11px] text-slate-400">ระบบกรองบอท</div>
-                <div id="metaFilterBotsVal" class="text-xs font-semibold text-white">ปิดใช้งาน</div>
+                <div class="text-xs sm:text-sm font-semibold text-white">ย่อลิงก์รูปภาพผ่าน X.gd อัตโนมัติหลังอัปโหลด</div>
+                <p class="text-[11px] text-slate-400">เปลี่ยนลิงก์ i.ibb.co ยาวๆ ให้เป็นลิงก์สั้น x.gd พร้อม QR ทันที</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="autoShortenImageCheck" type="checkbox" checked class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-cyan-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <!-- Dropzone Area -->
+          <div id="imageDropzone" class="relative border-2 border-dashed border-slate-700 hover:border-cyan-500/70 rounded-2xl bg-slate-950/60 p-6 text-center cursor-pointer smooth">
+            <input id="imageFileInput" type="file" accept="image/*" class="hidden">
+
+            <!-- Idle Prompt -->
+            <div id="dropzoneIdleState" class="py-4 space-y-3">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-500/30 flex items-center justify-center text-cyan-400">
+                <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-white">คลิกเลือกรูปภาพ, ลากไฟล์มาวาง หรือกด Ctrl+V</p>
+                <p class="text-xs text-slate-400 mt-1">รองรับ JPG, PNG, GIF, WEBP (ขนาดสูงสุด 32 MB ผ่าน ImgBB Cloud)</p>
+              </div>
+              <div class="pt-1">
+                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
+                  <i class="fa-regular fa-folder-open text-cyan-400"></i>
+                  <span>เลือกไฟล์จากเครื่อง</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Selected Image Preview State -->
+            <div id="imagePreviewState" class="hidden space-y-4">
+              <div class="relative inline-block max-w-full">
+                <img id="selectedImageThumb" src="" alt="ตัวอย่างรูปภาพที่เลือก" class="max-h-52 mx-auto rounded-xl border border-slate-700 shadow-lg object-contain bg-slate-900">
+                <button id="removeSelectedImageBtn" type="button" title="ลบรูปภาพที่เลือก" class="absolute -top-2.5 -right-2.5 w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs flex items-center justify-center shadow-md">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <div class="text-xs text-slate-300 font-mono">
+                <span id="selectedFileName" class="font-semibold text-white">image.png</span>
+                <span class="text-slate-500 mx-1.5">•</span>
+                <span id="selectedFileSize" class="text-cyan-400">0 KB</span>
               </div>
             </div>
           </div>
 
-          <!-- QR Code Customization Controls -->
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3.5">
+          <!-- Upload Action Button -->
+          <button id="uploadImageBtn" type="button" disabled
+            class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-sm shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 smooth">
+            <i class="fa-solid fa-rocket"></i>
+            <span>อัปโหลดรูปภาพและสร้างลิงก์ + QR Code</span>
+          </button>
+
+          <!-- Image Upload Output Result -->
+          <div id="imageUploadOutputBox" class="hidden bg-slate-950 border border-cyan-500/40 rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>อัปโหลดรูปภาพเรียบร้อยแล้ว</span>
+              </span>
+              <a id="imgDeleteLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] text-rose-400 hover:text-rose-300 hover:underline flex items-center gap-1">
+                <i class="fa-regular fa-trash-can"></i>
+                <span>ลิงก์ลบรูปภาพ (Delete URL)</span>
+              </a>
+            </div>
+
+            <!-- Shortened X.gd Link (if enabled) -->
+            <div id="imgShortUrlRow" class="space-y-1">
+              <label class="text-[11px] text-cyan-300 font-semibold">ลิงก์สั้น X.gd (แนะนำสำหรับแชร์):</label>
+              <div class="flex items-center gap-2">
+                <input id="imgShortUrlOutput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono font-bold text-cyan-300 outline-none select-all">
+                <button type="button" data-copy-target="imgShortUrlOutput" class="quick-copy-btn px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 smooth">
+                  <i class="fa-regular fa-copy"></i> คัดลอก
+                </button>
+              </div>
+            </div>
+
+            <!-- Direct ImgBB URL -->
+            <div class="space-y-1">
+              <label class="text-[11px] text-slate-400 font-medium">ลิงก์รูปภาพต้นฉบับ (Direct ImgBB URL):</label>
+              <div class="flex items-center gap-2">
+                <input id="imgDirectUrlOutput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-300 outline-none select-all">
+                <button type="button" data-copy-target="imgDirectUrlOutput" class="quick-copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth">
+                  <i class="fa-regular fa-copy"></i> คัดลอก
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: MULTI-TYPE CUSTOM QR GENERATOR -->
+        <div id="panel-customqr" class="tab-panel hidden p-5 sm:p-6 space-y-5">
+          <!-- QR Payload Type Selector -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+              เลือกประเภทข้อมูลที่ต้องการสร้าง QR Code
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-qr-type="text" class="qr-type-btn py-2.5 px-3 rounded-xl border border-indigo-500 bg-indigo-500/15 text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth">
+                <i class="fa-solid fa-align-left text-indigo-400"></i>
+                <span>ลิงก์ / ข้อความ</span>
+              </button>
+              <button type="button" data-qr-type="wifi" class="qr-type-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth">
+                <i class="fa-solid fa-wifi text-cyan-400"></i>
+                <span>Wi-Fi</span>
+              </button>
+              <button type="button" data-qr-type="tel" class="qr-type-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth">
+                <i class="fa-solid fa-phone text-emerald-400"></i>
+                <span>เบอร์โทรศัพท์</span>
+              </button>
+              <button type="button" data-qr-type="email" class="qr-type-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth">
+                <i class="fa-solid fa-envelope text-violet-400"></i>
+                <span>อีเมล</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-form 1: Text / URL -->
+          <div id="qrInput-text" class="qr-type-panel space-y-2">
+            <label for="customTextPayload" class="block text-xs font-semibold text-slate-200">
+              พิมพ์ข้อความหรือลิงก์ URL ที่ต้องการ (อัปเดตพรีวิวทันทีที่พิมพ์)
+            </label>
+            <textarea id="customTextPayload" rows="4" placeholder="พิมพ์ข้อความ, เลขบัญชี, หรือวางลิงก์ URL ที่นี่..."
+              class="w-full bg-slate-950 border border-slate-700/90 focus:border-indigo-500 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 outline-none smooth"></textarea>
+          </div>
+
+          <!-- Sub-form 2: Wi-Fi -->
+          <div id="qrInput-wifi" class="qr-type-panel hidden space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="wifiSsidInput" class="block text-xs font-semibold text-slate-200 mb-1.5">ชื่อเครือข่าย Wi-Fi (SSID) *</label>
+                <input id="wifiSsidInput" type="text" placeholder="เช่น TheMuiz_5G"
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+              </div>
+              <div>
+                <label for="wifiEncryptionSelect" class="block text-xs font-semibold text-slate-200 mb-1.5">ประเภทความปลอดภัย</label>
+                <select id="wifiEncryptionSelect" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                  <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">ไม่มีรหัสผ่าน (Open)</option>
+                </select>
+              </div>
+            </div>
+            <div id="wifiPasswordWrapper">
+              <label for="wifiPasswordInput" class="block text-xs font-semibold text-slate-200 mb-1.5">รหัสผ่าน Wi-Fi (Password)</label>
+              <input id="wifiPasswordInput" type="text" placeholder="กรอกรหัสผ่าน Wi-Fi..."
+                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none">
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="wifiHiddenCheck" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0">
+              <span>เป็นเครือข่ายที่ซ่อนชื่อไว้ (Hidden Network)</span>
+            </label>
+          </div>
+
+          <!-- Sub-form 3: Phone Number -->
+          <div id="qrInput-tel" class="qr-type-panel hidden space-y-2">
+            <label for="telPayloadInput" class="block text-xs font-semibold text-slate-200">เบอร์โทรศัพท์ (สแกนแล้วกดโทรออกทันที)</label>
+            <input id="telPayloadInput" type="tel" placeholder="เช่น 0812345678 หรือ +66812345678"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-slate-500 outline-none">
+          </div>
+
+          <!-- Sub-form 4: Email -->
+          <div id="qrInput-email" class="qr-type-panel hidden space-y-3">
+            <div>
+              <label for="emailToInput" class="block text-xs font-semibold text-slate-200 mb-1.5">อีเมลผู้รับ (To) *</label>
+              <input id="emailToInput" type="email" placeholder="example@domain.com"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-violet-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+            </div>
+            <div>
+              <label for="emailSubjectInput" class="block text-xs font-semibold text-slate-200 mb-1.5">หัวข้ออีเมล (Subject)</label>
+              <input id="emailSubjectInput" type="text" placeholder="หัวข้อเรื่อง..."
+                class="w-full bg-slate-950 border border-slate-700 focus:border-violet-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+            </div>
+            <div>
+              <label for="emailBodyInput" class="block text-xs font-semibold text-slate-200 mb-1.5">ข้อความ (Body)</label>
+              <textarea id="emailBodyInput" rows="2" placeholder="รายละเอียดข้อความ..."
+                class="w-full bg-slate-950 border border-slate-700 focus:border-violet-500 rounded-xl p-3 text-sm text-white placeholder-slate-500 outline-none"></textarea>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-slate-400 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-cyan-400"></i>
+            <span>QR Code ทางด้านขวาจะอัปเดตอัตโนมัติแบบเรียลไทม์ทุกครั้งที่คุณพิมพ์ข้อมูล</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE QR CODE STUDIO (5 cols on lg) -->
+      <aside class="lg:col-span-5 bg-[#0f172a] border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between pb-3.5 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+            <h2 class="text-sm font-bold text-white">Live QR Code Studio</h2>
+          </div>
+          <span id="qrModeTag" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+            Ready
+          </span>
+        </div>
+
+        <!-- QR Canvas Preview Frame -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-center">
+          <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-inner">
+            <canvas id="liveQrCanvas" width="260" height="260" class="block rounded-xl max-w-full h-auto mx-auto"></canvas>
+          </div>
+
+          <!-- Active Payload Display & Quick Actions -->
+          <div class="w-full mt-4 space-y-2">
+            <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+              <i class="fa-solid fa-link text-xs text-cyan-400 shrink-0"></i>
+              <input id="activeQrValueDisplay" type="text" readonly value="https://x.gd"
+                class="flex-1 bg-transparent text-xs font-mono text-slate-200 outline-none truncate select-all">
+              <button id="copyActivePayloadBtn" type="button" title="คัดลอกข้อความ/ลิงก์นี้" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-cyan-300 smooth">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <a id="openActivePayloadLink" href="https://x.gd" target="_blank" rel="noopener noreferrer" title="เปิดลิงก์ในแท็บใหม่" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-indigo-300 smooth">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Styling Controls -->
+        <div class="space-y-4">
+          <!-- 6 Color Presets -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                 <i class="fa-solid fa-palette text-cyan-400"></i>
-                ปรับแต่งรูปแบบ QR Code
-              </h3>
-              <!-- Color Presets -->
+                <span>ธีมสีสำเร็จรูป (6 สไตล์)</span>
+              </span>
+              <span class="text-[11px] text-slate-500">คลิกเพื่อเปลี่ยนสีทันที</span>
+            </div>
+
+            <div class="grid grid-cols-6 gap-2">
+              <!-- 1. Classic B&W -->
+              <button type="button" data-fg="#000000" data-bg="#ffffff" title="ขาว-ดำคลาสสิก"
+                class="qr-theme-btn h-8 rounded-lg border border-slate-600 bg-white flex items-center justify-center hover:scale-105 smooth">
+                <span class="w-3.5 h-3.5 rounded-full bg-black"></span>
+              </button>
+              <!-- 2. Indigo -->
+              <button type="button" data-fg="#312e81" data-bg="#eef2ff" title="Indigo"
+                class="qr-theme-btn h-8 rounded-lg border border-indigo-400 bg-indigo-100 flex items-center justify-center hover:scale-105 smooth">
+                <span class="w-3.5 h-3.5 rounded-full bg-indigo-900"></span>
+              </button>
+              <!-- 3. Emerald -->
+              <button type="button" data-fg="#064e3b" data-bg="#ecfdf5" title="Emerald"
+                class="qr-theme-btn h-8 rounded-lg border border-emerald-400 bg-emerald-50 flex items-center justify-center hover:scale-105 smooth">
+                <span class="w-3.5 h-3.5 rounded-full bg-emerald-900"></span>
+              </button>
+              <!-- 4. Rose -->
+              <button type="button" data-fg="#881337" data-bg="#fff1f2" title="Rose"
+                class="qr-theme-btn h-8 rounded-lg border border-rose-400 bg-rose-50 flex items-center justify-center hover:scale-105 smooth">
+                <span class="w-3.5 h-3.5 rounded-full bg-rose-900"></span>
+              </button>
+              <!-- 5. Amber -->
+              <button type="button" data-fg="#78350f" data-bg="#fffbeb" title="Amber"
+                class="qr-theme-btn h-8 rounded-lg border border-amber-400 bg-amber-50 flex items-center justify-center hover:scale-105 smooth">
+                <span class="w-3.5 h-3.5 rounded-full bg-amber-900"></span>
+              </button>
+              <!-- 6. Cyber Dark -->
+              <button type="button" data-fg="#22d3ee" data-bg="#090d16" title="Cyber Dark"
+                class="qr-theme-btn h-8 rounded-lg border border-cyan-500 bg-[#090d16] flex items-center justify-center hover:scale-105 smooth">
+                <span class="w-3.5 h-3.5 rounded-full bg-cyan-400"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom FG/BG Color & Error Correction -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+              <label for="qrFgInput" class="block text-[10px] text-slate-400 mb-1">สีตัวโค้ด (FG)</label>
               <div class="flex items-center gap-1.5">
-                <span class="text-[10px] text-slate-500 mr-1">ธีมสี:</span>
-                <button type="button" data-fg="#000000" data-bg="#ffffff" title="ขาว-ดำ มาตรฐาน" class="qr-preset w-5 h-5 rounded-full border border-slate-600 bg-white flex items-center justify-center overflow-hidden">
-                  <span class="w-2.5 h-2.5 rounded-full bg-black"></span>
-                </button>
-                <button type="button" data-fg="#312e81" data-bg="#eef2ff" title="คราม Indigo" class="qr-preset w-5 h-5 rounded-full border border-indigo-400 bg-indigo-100 flex items-center justify-center">
-                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-900"></span>
-                </button>
-                <button type="button" data-fg="#0f172a" data-bg="#ecfeff" title="ฟ้าอ่อน Cyan" class="qr-preset w-5 h-5 rounded-full border border-cyan-400 bg-cyan-50 flex items-center justify-center">
-                  <span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span>
-                </button>
-                <button type="button" data-fg="#38bdf8" data-bg="#0f172a" title="โหมดมืด Cyber" class="qr-preset w-5 h-5 rounded-full border border-sky-400 bg-slate-900 flex items-center justify-center">
-                  <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
-                </button>
+                <input id="qrFgInput" type="color" value="#000000" class="w-5 h-5 cursor-pointer">
+                <span id="qrFgLabel" class="text-[11px] font-mono text-slate-300">#000000</span>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <!-- Foreground Color -->
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">สีโค้ด (FG)</label>
-                <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
-                  <input id="qrFgColor" type="color" value="#000000" class="w-5 h-5 cursor-pointer bg-transparent">
-                  <span id="qrFgHex" class="text-[11px] font-mono text-slate-300">#000000</span>
-                </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+              <label for="qrBgInput" class="block text-[10px] text-slate-400 mb-1">สีพื้นหลัง (BG)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="qrBgInput" type="color" value="#ffffff" class="w-5 h-5 cursor-pointer">
+                <span id="qrBgLabel" class="text-[11px] font-mono text-slate-300">#FFFFFF</span>
               </div>
+            </div>
 
-              <!-- Background Color -->
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">สีพื้นหลัง (BG)</label>
-                <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
-                  <input id="qrBgColor" type="color" value="#ffffff" class="w-5 h-5 cursor-pointer bg-transparent">
-                  <span id="qrBgHex" class="text-[11px] font-mono text-slate-300">#FFFFFF</span>
-                </div>
-              </div>
-
-              <!-- Download Resolution -->
-              <div>
-                <label for="qrSizeSelect" class="block text-[11px] text-slate-400 mb-1">ขนาดไฟล์ PNG</label>
-                <select id="qrSizeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500">
-                  <option value="256">256 × 256 px</option>
-                  <option value="512" selected>512 × 512 px</option>
-                  <option value="1024">1024 × 1024 px</option>
-                </select>
-              </div>
-
-              <!-- Error Correction Level -->
-              <div>
-                <label for="qrLevelSelect" class="block text-[11px] text-slate-400 mb-1">ความละเอียดแก้พลาด</label>
-                <select id="qrLevelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500">
-                  <option value="L">ระดับ L (7%)</option>
-                  <option value="M" selected>ระดับ M (15%)</option>
-                  <option value="Q">ระดับ Q (25%)</option>
-                  <option value="H">ระดับ H (30%)</option>
-                </select>
-              </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+              <label for="qrEccSelect" class="block text-[10px] text-slate-400 mb-1">ระดับแก้พลาด</label>
+              <select id="qrEccSelect" class="w-full bg-transparent text-xs font-semibold text-white outline-none cursor-pointer">
+                <option value="L" class="bg-slate-900">L (7%)</option>
+                <option value="M" selected class="bg-slate-900">M (15%)</option>
+                <option value="Q" class="bg-slate-900">Q (25%)</option>
+                <option value="H" class="bg-slate-900">H (30%)</option>
+              </select>
             </div>
           </div>
 
-        </div>
+          <!-- Center Logo Overlay Feature -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-bullseye text-violet-400"></i>
+                <span>โลโก้ตรงกลาง QR (Center Logo)</span>
+              </span>
+              <span class="text-[10px] text-cyan-400">ตั้งค่า ECC H อัตโนมัติ</span>
+            </div>
 
-        <!-- Right Column: QR Preview & Export Actions (5 cols) -->
-        <div class="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-5 flex flex-col items-center justify-center text-center">
-          <div class="p-3.5 rounded-2xl bg-white shadow-inner border border-slate-700/50 mb-4">
-            <canvas id="qrCanvas" width="220" height="220" class="block rounded-lg max-w-full h-auto"></canvas>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-logo-mode="none" class="logo-preset-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold smooth">
+                ไม่มี
+              </button>
+              <button type="button" data-logo-mode="star" class="logo-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium smooth" title="ไอคอนรูปดาว">
+                <i class="fa-solid fa-star text-amber-400"></i> ดาว
+              </button>
+              <button type="button" data-logo-mode="heart" class="logo-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium smooth" title="ไอคอนรูปหัวใจ">
+                <i class="fa-solid fa-heart text-rose-400"></i> หัวใจ
+              </button>
+              <button type="button" data-logo-mode="text" class="logo-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium smooth">
+                ข้อความสั้น
+              </button>
+              <label for="centerLogoFileInput" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-[11px] font-medium cursor-pointer flex items-center gap-1 smooth">
+                <i class="fa-solid fa-upload"></i>
+                <span>อัปโหลดรูป</span>
+              </label>
+              <input id="centerLogoFileInput" type="file" accept="image/*" class="hidden">
+            </div>
+
+            <!-- Short Center Text Input (shown when logo-mode === 'text') -->
+            <div id="centerTextLogoWrapper" class="hidden pt-1">
+              <input id="centerTextLogoInput" type="text" maxlength="6" value="MUIZ" placeholder="ข้อความ 1-6 ตัวอักษร..."
+                class="w-full bg-slate-900 border border-slate-700 focus:border-violet-500 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-white outline-none">
+            </div>
           </div>
 
-          <p class="text-[11px] text-slate-400 mb-3">สแกนเพื่อทดสอบหรือบันทึกรูปภาพไปใช้งาน</p>
+          <!-- Bottom Caption Input -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <label for="bottomCaptionInput" class="block text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-font text-cyan-400"></i>
+              <span>ข้อความกำกับใต้ QR Code (Bottom Caption)</span>
+            </label>
+            <input id="bottomCaptionInput" type="text" maxlength="40" placeholder="เช่น สแกนเพื่อเปิดลิงก์ • Wi-Fi ร้านค้า (ไม่บังคับ)"
+              class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 outline-none">
+          </div>
 
-          <div class="w-full grid grid-cols-2 gap-2.5">
-            <button id="downloadQrBtn" type="button" class="py-2.5 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/10 transition-all-200">
-              <i class="fa-solid fa-download"></i>
-              <span>บันทึก PNG</span>
-            </button>
+          <!-- Export Resolution & Download / Copy Image Buttons -->
+          <div class="pt-1 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="exportResolutionSelect" class="text-slate-400 font-medium">ความละเอียดไฟล์ภาพ PNG:</label>
+              <select id="exportResolutionSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-cyan-300 outline-none focus:border-cyan-500">
+                <option value="512">512 × 512 px (มาตรฐาน)</option>
+                <option value="1024" selected>1024 × 1024 px (คมชัดสูง)</option>
+                <option value="2048">2048 × 2048 px (งานพิมพ์ Ultra HD)</option>
+              </select>
+            </div>
 
-            <button id="copyQrImageBtn" type="button" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-all-200">
-              <i class="fa-regular fa-image text-indigo-400"></i>
-              <span>คัดลอกรูปภาพ</span>
-            </button>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="downloadQrPngBtn" type="button"
+                class="py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-1.5 smooth">
+                <i class="fa-solid fa-download"></i>
+                <span>บันทึกไฟล์ PNG</span>
+              </button>
+
+              <button id="copyQrClipboardBtn" type="button"
+                class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 smooth">
+                <i class="fa-regular fa-clipboard text-cyan-400"></i>
+                <span>คัดลอกรูปภาพ</span>
+              </button>
+            </div>
           </div>
         </div>
+      </aside>
 
-      </div>
-    </section>
+    </div>
 
-    <!-- Link History Section -->
-    <section class="bg-slate-900 border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-xl">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-800">
+    <!-- HISTORY VAULT SECTION -->
+    <section class="bg-[#0f172a] border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
-          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
             <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
-            ประวัติการย่อลิงก์ของคุณ
-            <span id="historyCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+            <span>คลังประวัติการใช้งาน (History Vault)</span>
+            <span id="historyTotalBadge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0</span>
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">จัดเก็บในอุปกรณ์นี้ สามารถเรียกดู QR Code ย้อนหลังหรือส่งออกข้อมูลได้</p>
+          <p class="text-xs text-slate-400 mt-0.5">จัดเก็บอัตโนมัติในเบราว์เซอร์ของคุณ โหลดกลับมาสร้าง QR ใหม่หรือส่งออกเป็น CSV ได้ตลอดเวลา</p>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition-all-200">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="exportHistoryCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 smooth">
             <i class="fa-solid fa-file-csv text-emerald-400"></i>
             <span>ส่งออก CSV</span>
           </button>
-          <button id="clearHistoryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800/60 text-xs font-medium flex items-center gap-1.5 transition-all-200">
+          <button id="clearAllHistoryBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 text-xs font-semibold flex items-center gap-1.5 smooth">
             <i class="fa-regular fa-trash-can"></i>
-            <span>ล้างประวัติ</span>
+            <span>ล้างประวัติทั้งหมด</span>
           </button>
         </div>
       </div>
 
-      <!-- Search Filter -->
-      <div class="relative mb-4">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-        <input id="historySearchInput" type="text" placeholder="ค้นหาจากลิงก์ย่อหรือลิงก์ต้นฉบับ..." 
-          class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none">
+      <!-- Filter Tabs & Search Bar -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 self-start flex-wrap">
+          <button type="button" data-history-filter="all" class="history-filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold smooth">
+            ทั้งหมด
+          </button>
+          <button type="button" data-history-filter="shorten" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
+            ลิงก์ย่อ X.gd
+          </button>
+          <button type="button" data-history-filter="article" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
+            บทความ
+          </button>
+          <button type="button" data-history-filter="image" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
+            รูปภาพ ImgBB
+          </button>
+        </div>
+
+        <div class="relative flex-1 sm:max-w-xs">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+          <input id="historySearchBox" type="text" placeholder="ค้นหาลิงก์ย่อ, ลิงก์ต้นฉบับ หรือชื่อไฟล์..."
+            class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none">
+        </div>
       </div>
 
-      <!-- History List Container -->
-      <div id="historyListContainer" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-        <!-- Empty State -->
-        <div id="emptyHistoryState" class="py-10 text-center text-slate-500">
-          <i class="fa-solid fa-link-slash text-2xl mb-2 opacity-40"></i>
-          <p class="text-xs">ยังไม่มีประวัติการย่อลิงก์ในเครื่องนี้</p>
+      <!-- History Items Grid/List -->
+      <div id="historyVaultList" class="space-y-2.5 max-h-[450px] overflow-y-auto pr-1">
+        <div id="historyEmptyState" class="py-12 text-center text-slate-500">
+          <i class="fa-solid fa-box-open text-3xl mb-2.5 opacity-40"></i>
+          <p class="text-xs">ยังไม่มีประวัติการสร้างลิงก์หรืออัปโหลดรูปภาพในเครื่องนี้</p>
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- Subtle Footer with Copyright -->
-  <footer class="w-full py-5 px-4 mt-auto border-t border-slate-900/80 text-center">
+  <!-- Subtle Footer with TheMuiZ Copyright -->
+  <footer class="w-full py-5 px-4 mt-auto border-t border-slate-900 text-center">
     <p class="text-[11px] text-slate-600">
-      Powered by X.gd Shorten API v1.0 &bull; &copy; <span id="currentYear"></span> TheMuiZ. All rights reserved.
+      &copy; <span id="footerYear">2026</span> TheMuiZ &bull; Link &amp; QR Studio
     </p>
   </footer>
 
-  <!-- Application Logic -->
+  <!-- API Keys Configuration Modal -->
+  <div id="apiKeysModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-cyan-400"></i>
+          <h3 class="text-sm font-bold text-white">ตั้งค่า API Keys (บันทึกอัตโนมัติ)</h3>
+        </div>
+        <button id="closeApiModalBtn" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- X.gd API Key -->
+        <div>
+          <label for="modalXgdKeyInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
+            X.gd API Key (32 หลัก)
+          </label>
+          <div class="relative">
+            <input id="modalXgdKeyInput" type="password" value="9f97a3dea3d903267449a576062c97e3"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono text-white outline-none">
+            <button type="button" data-toggle-pass="modalXgdKeyInput" class="toggle-pass-btn absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ImgBB API Key -->
+        <div>
+          <label for="modalImgbbKeyInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
+            ImgBB API Key (สำหรับอัปโหลดรูปภาพ)
+          </label>
+          <div class="relative">
+            <input id="modalImgbbKeyInput" type="password" value="9beead98cfb991e185327703ab1a44f6"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono text-white outline-none">
+            <button type="button" data-toggle-pass="modalImgbbKeyInput" class="toggle-pass-btn absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          คีย์เริ่มต้นถูกฝังและบันทึกไว้ในเบราว์เซอร์เรียบร้อยแล้ว คุณสามารถใช้งานได้ทันทีโดยไม่ต้องกรอกใหม่ทุกครั้ง
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <button id="resetDefaultKeysBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium flex items-center gap-1.5 smooth">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>คืนค่าเริ่มต้น</span>
+        </button>
+
+        <button id="saveModalKeysBtn" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 smooth">
+          <i class="fa-solid fa-check"></i>
+          <span>บันทึกการตั้งค่า</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen Staging Container for QRCode.js Matrix Generation -->
+  <div id="qrStagingContainer" aria-hidden="true"></div>
+
+  <!-- Application Script -->
   <script>
     (() => {
-      // Constants & Storage Keys
-      const DEFAULT_API_KEY = '9f97a3dea3d903267449a576062c97e3';
-      const STORAGE_API_KEY = 'xgd_studio_api_key_v1';
-      const STORAGE_HISTORY_KEY = 'xgd_studio_history_v1';
-      const XGD_ENDPOINT = 'https://xgd.io/V1/shorten';
+      // ==========================================
+      // 1. DEFAULT CREDENTIALS & CONSTANTS
+      // ==========================================
+      const DEFAULT_XGD_KEY = '9f97a3dea3d903267449a576062c97e3';
+      const DEFAULT_IMGBB_KEY = '9beead98cfb991e185327703ab1a44f6';
 
-      // Application State
-      let currentTargetUrl = '';
-      let historyItems = [];
-      let qrInstance = null;
-
-      // DOM Elements
-      const els = {
-        // Header & API Config
-        toggleApiPanelBtn: document.getElementById('toggleApiPanelBtn'),
-        apiConfigPanel: document.getElementById('apiConfigPanel'),
-        closeApiPanelBtn: document.getElementById('closeApiPanelBtn'),
-        apiKeyInput: document.getElementById('apiKeyInput'),
-        toggleKeyVisibilityBtn: document.getElementById('toggleKeyVisibilityBtn'),
-        saveApiKeyBtn: document.getElementById('saveApiKeyBtn'),
-        resetApiKeyBtn: document.getElementById('resetApiKeyBtn'),
-        apiStatusDot: document.getElementById('apiStatusDot'),
-
-        // Main Form
-        shortenForm: document.getElementById('shortenForm'),
-        originalUrl: document.getElementById('originalUrl'),
-        clearUrlBtn: document.getElementById('clearUrlBtn'),
-        pasteUrlBtn: document.getElementById('pasteUrlBtn'),
-        urlErrorMsg: document.getElementById('urlErrorMsg'),
-        customAlias: document.getElementById('customAlias'),
-        aliasCounter: document.getElementById('aliasCounter'),
-        randomAliasBtn: document.getElementById('randomAliasBtn'),
-        aliasValidationHint: document.getElementById('aliasValidationHint'),
-        analyticsToggle: document.getElementById('analyticsToggle'),
-        filterBotsToggle: document.getElementById('filterBotsToggle'),
-        filterBotsWrapper: document.getElementById('filterBotsWrapper'),
-        submitShortenBtn: document.getElementById('submitShortenBtn'),
-        qrOnlyBtn: document.getElementById('qrOnlyBtn'),
-
-        // Result & QR Studio
-        resultSection: document.getElementById('resultSection'),
-        resultHeaderTitle: document.getElementById('resultHeaderTitle'),
-        resultBadge: document.getElementById('resultBadge'),
-        proxyNoticeBadge: document.getElementById('proxyNoticeBadge'),
-        resultShortUrl: document.getElementById('resultShortUrl'),
-        copyResultBtn: document.getElementById('copyResultBtn'),
-        openResultLink: document.getElementById('openResultLink'),
-        resultOriginalUrl: document.getElementById('resultOriginalUrl'),
-        resultMetaChips: document.getElementById('resultMetaChips'),
-        metaAnalyticsVal: document.getElementById('metaAnalyticsVal'),
-        metaFilterBotsVal: document.getElementById('metaFilterBotsVal'),
-        qrCanvas: document.getElementById('qrCanvas'),
-        qrFgColor: document.getElementById('qrFgColor'),
-        qrFgHex: document.getElementById('qrFgHex'),
-        qrBgColor: document.getElementById('qrBgColor'),
-        qrBgHex: document.getElementById('qrBgHex'),
-        qrSizeSelect: document.getElementById('qrSizeSelect'),
-        qrLevelSelect: document.getElementById('qrLevelSelect'),
-        downloadQrBtn: document.getElementById('downloadQrBtn'),
-        copyQrImageBtn: document.getElementById('copyQrImageBtn'),
-
-        // History
-        historyCountBadge: document.getElementById('historyCountBadge'),
-        exportCsvBtn: document.getElementById('exportCsvBtn'),
-        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
-        historySearchInput: document.getElementById('historySearchInput'),
-        historyListContainer: document.getElementById('historyListContainer'),
-        emptyHistoryState: document.getElementById('emptyHistoryState'),
-
-        // Misc
-        toastContainer: document.getElementById('toastContainer'),
-        currentYear: document.getElementById('currentYear')
+      const STORAGE_KEYS = {
+        XGD: 'themuiz_xgd_api_key_v2',
+        IMGBB: 'themuiz_imgbb_api_key_v2',
+        TELEGRAPH: 'themuiz_telegraph_token_v1',
+        HISTORY: 'themuiz_studio_history_v2'
       };
 
-      // Initialize App
+      const ENDPOINTS = {
+        XGD: 'https://xgd.io/V1/shorten',
+        IMGBB: 'https://api.imgbb.com/1/upload',
+        TELEGRAPH: 'https://api.telegra.ph'
+      };
+
+      // ==========================================
+      // 2. APPLICATION STATE
+      // ==========================================
+      const state = {
+        xgdKey: DEFAULT_XGD_KEY,
+        imgbbKey: DEFAULT_IMGBB_KEY,
+        telegraphToken: '',
+        activeTab: 'shorten',
+        activeQrType: 'text',
+        qrPayload: 'https://x.gd',
+        logoMode: 'none',       // 'none' | 'star' | 'heart' | 'text' | 'image'
+        uploadedLogoImg: null,  // HTMLImageElement
+        selectedImageFile: null,
+        history: [],
+        historyFilter: 'all',
+        historySearch: ''
+      };
+
+      // ==========================================
+      // 3. DOM REFERENCES
+      // ==========================================
+      const $ = (id) => document.getElementById(id);
+
+      const dom = {
+        // Banner
+        bannerContainer: $('statusBannerContainer'),
+        banner: $('statusBanner'),
+        bannerIcon: $('statusBannerIcon'),
+        bannerText: $('statusBannerText'),
+        closeBannerBtn: $('closeBannerBtn'),
+
+        // Tabs
+        modeTabs: document.querySelectorAll('.mode-tab'),
+        tabPanels: document.querySelectorAll('.tab-panel'),
+
+        // Tab 1: Shortener
+        shortenForm: $('shortenForm'),
+        longUrlInput: $('longUrlInput'),
+        clearLongUrlBtn: $('clearLongUrlBtn'),
+        pasteLongUrlBtn: $('pasteLongUrlBtn'),
+        longUrlError: $('longUrlError'),
+        shortIdInput: $('shortIdInput'),
+        shortIdCounter: $('shortIdCounter'),
+        generateAliasBtn: $('generateAliasBtn'),
+        shortIdHint: $('shortIdHint'),
+        analyticsCheck: $('analyticsCheck'),
+        filterBotsCheck: $('filterBotsCheck'),
+        botFilterRow: $('botFilterRow'),
+        shortenSubmitBtn: $('shortenSubmitBtn'),
+        shortenOutputBox: $('shortenOutputBox'),
+        corsRouteBadge: $('corsRouteBadge'),
+        shortenedResultInput: $('shortenedResultInput'),
+        copyShortResultBtn: $('copyShortResultBtn'),
+        visitShortResultLink: $('visitShortResultLink'),
+        shortenedOriginalText: $('shortenedOriginalText'),
+
+        // Tab 2: Long Text / Article Online Page
+        articleForm: $('articleForm'),
+        articleTitleInput: $('articleTitleInput'),
+        articleAuthorInput: $('articleAuthorInput'),
+        articleContentInput: $('articleContentInput'),
+        articleCharCounter: $('articleCharCounter'),
+        pasteArticleBtn: $('pasteArticleBtn'),
+        clearArticleBtn: $('clearArticleBtn'),
+        articleShortIdInput: $('articleShortIdInput'),
+        publishArticleBtn: $('publishArticleBtn'),
+        articleOutputBox: $('articleOutputBox'),
+        articleShortUrlOutput: $('articleShortUrlOutput'),
+        visitArticleShortLink: $('visitArticleShortLink'),
+        articleTelegraphUrlOutput: $('articleTelegraphUrlOutput'),
+        visitArticleTelegraphLink: $('visitArticleTelegraphLink'),
+
+        // Tab 3: Image to Link
+        autoShortenImageCheck: $('autoShortenImageCheck'),
+        imageDropzone: $('imageDropzone'),
+        imageFileInput: $('imageFileInput'),
+        dropzoneIdleState: $('dropzoneIdleState'),
+        imagePreviewState: $('imagePreviewState'),
+        selectedImageThumb: $('selectedImageThumb'),
+        removeSelectedImageBtn: $('removeSelectedImageBtn'),
+        selectedFileName: $('selectedFileName'),
+        selectedFileSize: $('selectedFileSize'),
+        uploadImageBtn: $('uploadImageBtn'),
+        imageUploadOutputBox: $('imageUploadOutputBox'),
+        imgDeleteLink: $('imgDeleteLink'),
+        imgShortUrlRow: $('imgShortUrlRow'),
+        imgShortUrlOutput: $('imgShortUrlOutput'),
+        imgDirectUrlOutput: $('imgDirectUrlOutput'),
+
+        // Tab 4: Multi QR
+        qrTypeBtns: document.querySelectorAll('.qr-type-btn'),
+        qrTypePanels: document.querySelectorAll('.qr-type-panel'),
+        customTextPayload: $('customTextPayload'),
+        wifiSsidInput: $('wifiSsidInput'),
+        wifiEncryptionSelect: $('wifiEncryptionSelect'),
+        wifiPasswordWrapper: $('wifiPasswordWrapper'),
+        wifiPasswordInput: $('wifiPasswordInput'),
+        wifiHiddenCheck: $('wifiHiddenCheck'),
+        telPayloadInput: $('telPayloadInput'),
+        emailToInput: $('emailToInput'),
+        emailSubjectInput: $('emailSubjectInput'),
+        emailBodyInput: $('emailBodyInput'),
+
+        // Right Studio
+        qrModeTag: $('qrModeTag'),
+        liveQrCanvas: $('liveQrCanvas'),
+        activeQrValueDisplay: $('activeQrValueDisplay'),
+        copyActivePayloadBtn: $('copyActivePayloadBtn'),
+        openActivePayloadLink: $('openActivePayloadLink'),
+        qrFgInput: $('qrFgInput'),
+        qrFgLabel: $('qrFgLabel'),
+        qrBgInput: $('qrBgInput'),
+        qrBgLabel: $('qrBgLabel'),
+        qrEccSelect: $('qrEccSelect'),
+        logoPresetBtns: document.querySelectorAll('.logo-preset-btn'),
+        centerLogoFileInput: $('centerLogoFileInput'),
+        centerTextLogoWrapper: $('centerTextLogoWrapper'),
+        centerTextLogoInput: $('centerTextLogoInput'),
+        bottomCaptionInput: $('bottomCaptionInput'),
+        exportResolutionSelect: $('exportResolutionSelect'),
+        downloadQrPngBtn: $('downloadQrPngBtn'),
+        copyQrClipboardBtn: $('copyQrClipboardBtn'),
+        qrStagingContainer: $('qrStagingContainer'),
+
+        // History
+        historyTotalBadge: $('historyTotalBadge'),
+        exportHistoryCsvBtn: $('exportHistoryCsvBtn'),
+        clearAllHistoryBtn: $('clearAllHistoryBtn'),
+        historyFilterBtns: document.querySelectorAll('.history-filter-btn'),
+        historySearchBox: $('historySearchBox'),
+        historyVaultList: $('historyVaultList'),
+        historyEmptyState: $('historyEmptyState'),
+
+        // API Modal
+        openApiModalBtn: $('openApiModalBtn'),
+        apiKeysModal: $('apiKeysModal'),
+        closeApiModalBtn: $('closeApiModalBtn'),
+        modalXgdKeyInput: $('modalXgdKeyInput'),
+        modalImgbbKeyInput: $('modalImgbbKeyInput'),
+        resetDefaultKeysBtn: $('resetDefaultKeysBtn'),
+        saveModalKeysBtn: $('saveModalKeysBtn'),
+        apiStatusIndicator: $('apiStatusIndicator')
+      };
+
+      // ==========================================
+      // 4. INITIALIZATION
+      // ==========================================
       function init() {
-        els.currentYear.textContent = new Date().getFullYear();
-        loadApiKey();
-        loadHistory();
+        $('footerYear').textContent = new Date().getFullYear();
+        initApiKeys();
+        loadHistoryFromStorage();
         bindEvents();
+        renderLiveQrStudio();
       }
 
-      // Toast Notification System (Replaces alert/confirm)
-      function showToast(message, type = 'info') {
-        const toast = document.createElement('div');
-        const colors = {
-          success: 'bg-slate-900 border-emerald-500/50 text-emerald-200',
-          error: 'bg-slate-900 border-rose-500/50 text-rose-200',
-          warning: 'bg-slate-900 border-amber-500/50 text-amber-200',
-          info: 'bg-slate-900 border-indigo-500/50 text-indigo-200'
+      // ==========================================
+      // 5. NOTIFICATION & CLIPBOARD HELPERS
+      // ==========================================
+      let bannerTimer = null;
+      function notify(message, type = 'info') {
+        const styles = {
+          success: {
+            box: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+            icon: 'fa-circle-check text-emerald-400'
+          },
+          error: {
+            box: 'bg-rose-950/90 border-rose-500/50 text-rose-200',
+            icon: 'fa-circle-exclamation text-rose-400'
+          },
+          warning: {
+            box: 'bg-amber-950/90 border-amber-500/50 text-amber-200',
+            icon: 'fa-triangle-exclamation text-amber-400'
+          },
+          info: {
+            box: 'bg-slate-900 border-indigo-500/50 text-indigo-200',
+            icon: 'fa-circle-info text-cyan-400'
+          }
         };
-        const icons = {
-          success: 'fa-circle-check text-emerald-400',
-          error: 'fa-circle-exclamation text-rose-400',
-          warning: 'fa-triangle-exclamation text-amber-400',
-          info: 'fa-circle-info text-indigo-400'
-        };
 
-        toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-        toast.innerHTML = `
-          <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
-          <span class="flex-1 leading-relaxed">${escapeHtml(message)}</span>
-        `;
+        const cfg = styles[type] || styles.info;
+        dom.banner.className = `rounded-xl px-4 py-3 border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${cfg.box}`;
+        dom.bannerIcon.className = `fa-solid ${cfg.icon} text-base shrink-0`;
+        dom.bannerText.textContent = message;
+        dom.bannerContainer.classList.remove('hidden');
 
-        els.toastContainer.appendChild(toast);
-        requestAnimationFrame(() => {
-          toast.classList.remove('translate-y-2', 'opacity-0');
-        });
-
-        setTimeout(() => {
-          toast.classList.add('translate-y-2', 'opacity-0');
-          setTimeout(() => toast.remove(), 300);
-        }, 3500);
+        if (bannerTimer) clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => {
+          dom.bannerContainer.classList.add('hidden');
+        }, 4500);
       }
 
-      // Clipboard Copy Helper (Safe fallback for iframe/restricted environments)
-      async function copyTextToClipboard(text) {
+      async function copyToClipboard(text) {
+        if (!text) return false;
         try {
           if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(text);
             return true;
           }
-        } catch (e) {
-          // Fallback below
+        } catch (_) {
+          // Fallback to execCommand
         }
 
-        const textArea = document.createElement('textarea');
-        textArea.value = text;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-999999px';
-        textArea.style.top = '-999999px';
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-999999px';
+        ta.style.top = '-999999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
         try {
-          const successful = document.execCommand('copy');
-          document.body.removeChild(textArea);
-          return successful;
-        } catch (err) {
-          document.body.removeChild(textArea);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (_) {
+          document.body.removeChild(ta);
           return false;
         }
       }
 
-      // API Key Management
-      function loadApiKey() {
-        const saved = localStorage.getItem(STORAGE_API_KEY);
-        const keyToUse = saved && saved.trim() ? saved.trim() : DEFAULT_API_KEY;
-        els.apiKeyInput.value = keyToUse;
-        updateApiStatusDot(keyToUse);
-      }
-
-      function updateApiStatusDot(key) {
-        const isValid = /^[0-9a-f]{32}$/i.test(key);
-        els.apiStatusDot.className = `w-2 h-2 rounded-full ${isValid ? 'bg-emerald-400' : 'bg-amber-400'}`;
-      }
-
-      // URL Normalization & Validation
-      function normalizeAndValidateUrl(raw) {
-        let trimmed = raw.trim();
-        if (!trimmed) return null;
-
-        // Auto-prepend https:// if scheme is missing
-        if (!/^https?:\/\//i.test(trimmed)) {
-          trimmed = 'https://' + trimmed;
-        }
-
-        try {
-          const parsed = new URL(trimmed);
-          if (!parsed.hostname || !parsed.hostname.includes('.')) {
-            return null;
-          }
-          return parsed.href;
-        } catch {
-          return null;
-        }
-      }
-
-      // Custom Alias Validation (6-15 chars, [0-9a-zA-Z_])
-      function validateCustomAlias(alias) {
-        if (!alias) return { valid: true, empty: true };
-        const regex = /^[0-9a-zA-Z_]{6,15}$/;
-        if (alias.length < 6) {
-          return { valid: false, message: 'ชื่อย่อต้องมีความยาวอย่างน้อย 6 ตัวอักษร' };
-        }
-        if (!regex.test(alias)) {
-          return { valid: false, message: 'ใช้ได้เฉพาะตัวอักษรอังกฤษ (a-z, A-Z), ตัวเลข (0-9) และ _ เท่านั้น' };
-        }
-        return { valid: true, empty: false };
-      }
-
-      // Generate Random Alias (8 characters)
-      function generateRandomAlias(length = 8) {
-        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-        let result = '';
-        for (let i = 0; i < length; i++) {
-          result += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return result;
-      }
-
-      // Fetch X.gd API with Direct -> CORS Proxy Fallback
-      async function callXgdShortenApi(paramsObj) {
-        const query = new URLSearchParams(paramsObj).toString();
-        const directUrl = `${XGD_ENDPOINT}?${query}`;
-
-        // 1. Attempt Direct Request (No custom headers to avoid preflight)
-        try {
-          const response = await fetch(directUrl, { method: 'GET' });
-          const data = await response.json();
-          return { data, viaProxy: false };
-        } catch (directError) {
-          // 2. Fallback via Public CORS Proxy if browser blocks direct cross-origin fetch
-          try {
-            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`;
-            const proxyRes = await fetch(proxyUrl, { method: 'GET' });
-            if (!proxyRes.ok) throw new Error('Proxy network error');
-            const proxyData = await proxyRes.json();
-            return { data: proxyData, viaProxy: true };
-          } catch (proxyError) {
-            throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ X.gd ได้ กรุณาตรวจสอบอินเทอร์เน็ตของคุณ');
-          }
-        }
-      }
-
-      // Map X.gd Error Status Codes to Friendly Thai Messages
-      function getApiErrorMessage(status, rawMsg) {
-        switch (Number(status)) {
-          case 400:
-            return `รูปแบบคำขอไม่ถูกต้อง (${rawMsg || 'กรุณาตรวจสอบ URL หรือชื่อย่อ'})`;
-          case 401:
-            return 'API Key ไม่ถูกต้อง กรุณาตรวจสอบรหัสคีย์ในการตั้งค่า';
-          case 403:
-            return 'ไม่สามารถใช้งานบริการได้ชั่วคราวหรือลิงก์ปลายทางถูกระงับ';
-          case 409:
-            return 'ชื่อย่อ (Custom Alias) นี้มีผู้ใช้งานแล้ว กรุณาเปลี่ยนชื่อใหม่';
-          case 429:
-            return 'เรียกใช้งาน API ถี่เกินกำหนด (Rate Limit) กรุณารอสักครู่แล้วลองใหม่';
-          case 500:
-          case 503:
-            return 'เซิร์ฟเวอร์ X.gd ขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง';
-          default:
-            return rawMsg || `เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ (รหัส ${status})`;
-        }
-      }
-
-      // Render QR Code on Canvas
-      function renderQrCode(text) {
-        if (!text) return;
-        currentTargetUrl = text;
-
-        const fg = els.qrFgColor.value;
-        const bg = els.qrBgColor.value;
-        const level = els.qrLevelSelect.value;
-
-        if (!qrInstance) {
-          qrInstance = new QRious({
-            element: els.qrCanvas,
-            value: text,
-            size: 220,
-            foreground: fg,
-            background: bg,
-            level: level
-          });
-        } else {
-          qrInstance.set({
-            value: text,
-            size: 220,
-            foreground: fg,
-            background: bg,
-            level: level
-          });
-        }
-      }
-
-      // Generate High-Res QR Canvas for Download / Clipboard
-      function createExportQrCanvas() {
-        const size = parseInt(els.qrSizeSelect.value, 10) || 512;
-        const tempCanvas = document.createElement('canvas');
-        new QRious({
-          element: tempCanvas,
-          value: currentTargetUrl,
-          size: size,
-          foreground: els.qrFgColor.value,
-          background: els.qrBgColor.value,
-          level: els.qrLevelSelect.value
-        });
-        return tempCanvas;
-      }
-
-      // Display Result Panel
-      function displayResult({ shortUrl, originalUrl, analytics, filterbots, isQrOnly = false, viaProxy = false }) {
-        els.resultSection.classList.remove('hidden');
-
-        if (isQrOnly) {
-          els.resultHeaderTitle.textContent = 'สร้าง QR Code เรียบร้อยแล้ว';
-          els.resultBadge.textContent = 'Direct QR Mode';
-          els.resultBadge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20';
-          els.resultMetaChips.classList.add('hidden');
-          els.proxyNoticeBadge.classList.add('hidden');
-        } else {
-          els.resultHeaderTitle.textContent = 'ผลลัพธ์ลิงก์ย่อและคิวอาร์โค้ดพร้อมใช้งาน';
-          els.resultBadge.textContent = 'X.gd Shortened';
-          els.resultBadge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20';
-          els.resultMetaChips.classList.remove('hidden');
-          els.metaAnalyticsVal.textContent = analytics ? 'เปิดใช้งาน (Analytics)' : 'ปิดใช้งาน';
-          els.metaFilterBotsVal.textContent = (analytics && filterbots) ? 'เปิดกรองบอท' : 'ปิดใช้งาน';
-          
-          if (viaProxy) {
-            els.proxyNoticeBadge.classList.remove('hidden');
-          } else {
-            els.proxyNoticeBadge.classList.add('hidden');
-          }
-        }
-
-        els.resultShortUrl.value = shortUrl;
-        els.openResultLink.href = shortUrl;
-        els.resultOriginalUrl.textContent = originalUrl;
-
-        renderQrCode(shortUrl);
-        els.resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-
-      // History Management
-      function loadHistory() {
-        try {
-          const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
-          historyItems = raw ? JSON.parse(raw) : [];
-        } catch {
-          historyItems = [];
-        }
-        renderHistoryList();
-      }
-
-      function saveHistory() {
-        localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(historyItems));
-        renderHistoryList();
-      }
-
-      function addHistoryItem(item) {
-        // Avoid exact duplicate shortUrl at top
-        historyItems = historyItems.filter(existing => existing.shortUrl !== item.shortUrl);
-        historyItems.unshift({
-          id: Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
-          shortUrl: item.shortUrl,
-          originalUrl: item.originalUrl,
-          analytics: Boolean(item.analytics),
-          filterbots: Boolean(item.filterbots),
-          createdAt: new Date().toISOString()
-        });
-        // Keep max 100 items
-        if (historyItems.length > 100) historyItems.pop();
-        saveHistory();
-      }
-
-      function renderHistoryList(filterQuery = '') {
-        const query = filterQuery.trim().toLowerCase();
-        const filtered = historyItems.filter(item => 
-          item.shortUrl.toLowerCase().includes(query) || 
-          item.originalUrl.toLowerCase().includes(query)
-        );
-
-        els.historyCountBadge.textContent = historyItems.length;
-
-        if (filtered.length === 0) {
-          els.historyListContainer.innerHTML = '';
-          els.emptyHistoryState.classList.remove('hidden');
-          els.emptyHistoryState.querySelector('p').textContent = query 
-            ? 'ไม่พบรายการที่ตรงกับคำค้นหา' 
-            : 'ยังไม่มีประวัติการย่อลิงก์ในเครื่องนี้';
-          els.historyListContainer.appendChild(els.emptyHistoryState);
-          return;
-        }
-
-        els.emptyHistoryState.classList.add('hidden');
-        els.historyListContainer.innerHTML = filtered.map(item => {
-          const dateStr = formatThaiDate(item.createdAt);
-          return `
-            <div class="group bg-slate-950/80 hover:bg-slate-950 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all-200">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <a href="${escapeHtml(item.shortUrl)}" target="_blank" rel="noopener noreferrer" class="font-mono text-sm font-semibold text-cyan-400 hover:text-cyan-300 hover:underline truncate">
-                    ${escapeHtml(item.shortUrl)}
-                  </a>
-                  <span class="text-[10px] text-slate-500 font-mono">${dateStr}</span>
-                  ${item.analytics ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">Analytics</span>' : ''}
-                </div>
-                <p class="text-xs text-slate-400 truncate mt-1 font-mono" title="${escapeHtml(item.originalUrl)}">
-                  ${escapeHtml(item.originalUrl)}
-                </p>
-              </div>
-
-              <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-                <button type="button" data-action="copy" data-url="${escapeHtml(item.shortUrl)}" title="คัดลอกลิงก์" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white text-xs font-medium flex items-center gap-1 transition-all-200">
-                  <i class="fa-regular fa-copy"></i>
-                  <span>คัดลอก</span>
-                </button>
-                <button type="button" data-action="qr" data-id="${item.id}" title="เปิดดู QR Code" class="p-2 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white text-xs transition-all-200">
-                  <i class="fa-solid fa-qrcode"></i>
-                </button>
-                <button type="button" data-action="delete" data-id="${item.id}" title="ลบรายการนี้" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-xs transition-all-200">
-                  <i class="fa-regular fa-trash-can"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // Utility: Format Date
-      function formatThaiDate(isoStr) {
-        try {
-          const d = new Date(isoStr);
-          return d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit' }) + ' ' +
-                 d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-        } catch {
-          return '';
-        }
-      }
-
-      // Utility: Escape HTML
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -923,359 +1186,1438 @@
           .replace(/'/g, '&#39;');
       }
 
-      // Bind All Interactive Events
-      function bindEvents() {
-        // API Config Drawer
-        els.toggleApiPanelBtn.addEventListener('click', () => {
-          els.apiConfigPanel.classList.toggle('hidden');
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      // ==========================================
+      // 6. API KEYS MANAGEMENT
+      // ==========================================
+      function initApiKeys() {
+        const storedXgd = localStorage.getItem(STORAGE_KEYS.XGD);
+        const storedImgbb = localStorage.getItem(STORAGE_KEYS.IMGBB);
+        const storedTelegraph = localStorage.getItem(STORAGE_KEYS.TELEGRAPH);
+
+        state.xgdKey = storedXgd && storedXgd.trim() ? storedXgd.trim() : DEFAULT_XGD_KEY;
+        state.imgbbKey = storedImgbb && storedImgbb.trim() ? storedImgbb.trim() : DEFAULT_IMGBB_KEY;
+        state.telegraphToken = storedTelegraph && storedTelegraph.trim() ? storedTelegraph.trim() : '';
+
+        // Ensure default keys are persisted immediately
+        localStorage.setItem(STORAGE_KEYS.XGD, state.xgdKey);
+        localStorage.setItem(STORAGE_KEYS.IMGBB, state.imgbbKey);
+
+        dom.modalXgdKeyInput.value = state.xgdKey;
+        dom.modalImgbbKeyInput.value = state.imgbbKey;
+        updateApiIndicator();
+      }
+
+      function updateApiIndicator() {
+        const valid = state.xgdKey.length >= 16 && state.imgbbKey.length >= 16;
+        dom.apiStatusIndicator.className = `w-2 h-2 rounded-full ${valid ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      }
+
+      // ==========================================
+      // 7. X.GD URL SHORTENER LOGIC + CORS FALLBACK
+      // ==========================================
+      function normalizeUrl(input) {
+        let trimmed = input.trim();
+        if (!trimmed) return null;
+        if (!/^https?:\/\//i.test(trimmed)) {
+          trimmed = 'https://' + trimmed;
+        }
+        try {
+          const u = new URL(trimmed);
+          if (!u.hostname || !u.hostname.includes('.')) return null;
+          return u.href;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function validateAlias(alias) {
+        if (!alias) return { ok: true };
+        if (alias.length < 6) {
+          return { ok: false, msg: 'ชื่อท้ายลิงก์ต้องมีอย่างน้อย 6 ตัวอักษร' };
+        }
+        if (!/^[0-9a-zA-Z_]{6,15}$/.test(alias)) {
+          return { ok: false, msg: 'ใช้ได้เฉพาะ A-Z, a-z, 0-9 และ _ เท่านั้น (6-15 ตัว)' };
+        }
+        return { ok: true };
+      }
+
+      function generateRandomSlug(len = 8) {
+        const pool = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let out = '';
+        for (let i = 0; i < len; i++) {
+          out += pool.charAt(Math.floor(Math.random() * pool.length));
+        }
+        return out;
+      }
+
+      function translateXgdStatus(status, fallbackMsg) {
+        const code = Number(status);
+        const map = {
+          400: `คำขอไม่ถูกต้อง: ${fallbackMsg || 'กรุณาตรวจสอบรูปแบบ URL หรือชื่อท้ายลิงก์'}`,
+          401: 'API Key ไม่ถูกต้อง (401) กรุณาตรวจสอบรหัสคีย์ในการตั้งค่า',
+          403: 'ไม่สามารถใช้งานได้ชั่วคราวหรือลิงก์ปลายทางถูกจำกัดสิทธิ์ (403)',
+          409: 'ชื่อท้ายลิงก์ (Custom Alias) นี้ถูกใช้งานแล้ว กรุณาเปลี่ยนชื่ออื่น (409)',
+          429: 'เรียกใช้งาน API ถี่เกินกำหนด (Rate Limit 429) กรุณารอสักครู่แล้วลองใหม่',
+          500: 'เซิร์ฟเวอร์ X.gd เกิดข้อผิดพลาดชั่วคราว (500) กรุณาลองใหม่',
+          503: 'บริการ X.gd ไม่พร้อมใช้งานชั่วคราว (503) กรุณาลองใหม่ภายหลัง'
+        };
+        return map[code] || fallbackMsg || `เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ (รหัส ${code})`;
+      }
+
+      async function requestXgdShorten({ url, shortid = '', analytics = true, filterbots = false }) {
+        const params = new URLSearchParams({
+          url,
+          key: state.xgdKey,
+          analytics: String(analytics),
+          filterbots: String(analytics ? filterbots : false)
         });
-        els.closeApiPanelBtn.addEventListener('click', () => {
-          els.apiConfigPanel.classList.add('hidden');
+        if (shortid) params.set('shortid', shortid);
+
+        const targetUrl = `${ENDPOINTS.XGD}?${params.toString()}`;
+
+        // Step 1: Direct Request
+        try {
+          const res = await fetch(targetUrl, { method: 'GET' });
+          const data = await res.json();
+          return { data, route: 'Direct API' };
+        } catch (_) {
+          // Step 2: Fallback 1 -> corsproxy.io
+          try {
+            const proxy1 = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+            const res1 = await fetch(proxy1, { method: 'GET' });
+            const data1 = await res1.json();
+            return { data: data1, route: 'CORS Proxy 1' };
+          } catch (_) {
+            // Step 3: Fallback 2 -> api.allorigins.win
+            try {
+              const proxy2 = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+              const res2 = await fetch(proxy2, { method: 'GET' });
+              if (!res2.ok) throw new Error('Proxy 2 failed');
+              const data2 = await res2.json();
+              return { data: data2, route: 'CORS Proxy 2' };
+            } catch (_) {
+              throw new Error('ไม่สามารถเชื่อมต่อ X.gd API ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+            }
+          }
+        }
+      }
+
+      // ==========================================
+      // 7B. TELEGRAPH ONLINE ARTICLE PUBLISHER
+      // ==========================================
+      function buildTelegraphNodes(rawText) {
+        const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+        const nodes = [];
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (trimmed.length > 0) {
+            nodes.push({ tag: 'p', children: [trimmed] });
+          } else {
+            nodes.push({ tag: 'br' });
+          }
+        }
+
+        const finalNodes = nodes.length > 0 ? nodes : [{ tag: 'p', children: [String(rawText || '')] }];
+
+        return finalNodes;
+      }
+
+      async function postTelegraphEndpoint(methodName, paramsObj) {
+        const targetUrl = `${ENDPOINTS.TELEGRAPH}/${methodName}`;
+        const formBody = new URLSearchParams(paramsObj);
+
+        try {
+          const res = await fetch(targetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: formBody
+          });
+          return await res.json();
+        } catch (_) {
+          const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+          const resProxy = await fetch(proxyUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: formBody
+          });
+          return await resProxy.json();
+        }
+      }
+
+      async function ensureTelegraphAccessToken(authorName = 'TheMuiz') {
+        if (state.telegraphToken) return state.telegraphToken;
+
+        const accountRes = await postTelegraphEndpoint('createAccount', {
+          short_name: 'TheMuizStudio',
+          author_name: (authorName || 'TheMuiz').slice(0, 128)
         });
 
-        els.toggleKeyVisibilityBtn.addEventListener('click', () => {
-          const isPass = els.apiKeyInput.type === 'password';
-          els.apiKeyInput.type = isPass ? 'text' : 'password';
-          els.toggleKeyVisibilityBtn.innerHTML = isPass 
-            ? '<i class="fa-regular fa-eye-slash"></i>' 
-            : '<i class="fa-regular fa-eye"></i>';
+        if (!accountRes || !accountRes.ok || !accountRes.result?.access_token) {
+          throw new Error(accountRes?.error || 'ไม่สามารถเชื่อมต่อระบบสร้างหน้าเว็บอ่านออนไลน์ (Telegraph) ได้');
+        }
+
+        state.telegraphToken = accountRes.result.access_token;
+        localStorage.setItem(STORAGE_KEYS.TELEGRAPH, state.telegraphToken);
+        return state.telegraphToken;
+      }
+
+      async function publishToTelegraph({ title, authorName, content }) {
+        let token = await ensureTelegraphAccessToken(authorName);
+        const nodesJson = JSON.stringify(buildTelegraphNodes(content));
+
+        const payload = {
+          access_token: token,
+          title: title.slice(0, 256),
+          content: nodesJson,
+          return_content: 'false'
+        };
+        if (authorName) {
+          payload.author_name = authorName.slice(0, 128);
+        }
+
+        let pageRes = await postTelegraphEndpoint('createPage', payload);
+
+        // Retry once with a fresh token if stored token became invalid
+        if (pageRes && !pageRes.ok && String(pageRes.error || '').includes('ACCESS_TOKEN')) {
+          state.telegraphToken = '';
+          localStorage.removeItem(STORAGE_KEYS.TELEGRAPH);
+          token = await ensureTelegraphAccessToken(authorName);
+          payload.access_token = token;
+          pageRes = await postTelegraphEndpoint('createPage', payload);
+        }
+
+        if (!pageRes || !pageRes.ok || !pageRes.result?.url) {
+          throw new Error(pageRes?.error || 'สร้างหน้าเว็บอ่านออนไลน์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+        }
+
+        return pageRes.result.url;
+      }
+
+      // ==========================================
+      // 8. IMGBB IMAGE UPLOAD LOGIC
+      // ==========================================
+      function handleImageFileSelection(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          notify('กรุณาเลือกไฟล์รูปภาพเท่านั้น (JPG, PNG, GIF, WEBP)', 'error');
+          return;
+        }
+        if (file.size > 32 * 1024 * 1024) {
+          notify('ขนาดไฟล์รูปภาพต้องไม่เกิน 32 MB', 'error');
+          return;
+        }
+
+        state.selectedImageFile = file;
+        dom.selectedFileName.textContent = file.name || 'clipboard-image.png';
+        dom.selectedFileSize.textContent = formatBytes(file.size);
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          dom.selectedImageThumb.src = e.target.result;
+          dom.dropzoneIdleState.classList.add('hidden');
+          dom.imagePreviewState.classList.remove('hidden');
+          dom.uploadImageBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function clearSelectedImage() {
+        state.selectedImageFile = null;
+        dom.imageFileInput.value = '';
+        dom.selectedImageThumb.src = '';
+        dom.imagePreviewState.classList.add('hidden');
+        dom.dropzoneIdleState.classList.remove('hidden');
+        dom.uploadImageBtn.disabled = true;
+      }
+
+      async function uploadImageToImgBB(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const response = await fetch(`${ENDPOINTS.IMGBB}?key=${encodeURIComponent(state.imgbbKey)}`, {
+          method: 'POST',
+          body: formData
         });
 
-        els.saveApiKeyBtn.addEventListener('click', () => {
-          const val = els.apiKeyInput.value.trim();
-          if (!val) {
-            showToast('กรุณากรอก API Key ก่อนบันทึก', 'warning');
+        const result = await response.json();
+        if (!result || !result.success || !result.data) {
+          const errDetail = result?.error?.message || 'อัปโหลดรูปภาพไปยัง ImgBB ไม่สำเร็จ';
+          throw new Error(errDetail);
+        }
+        return result.data;
+      }
+
+      // ==========================================
+      // 9. MULTI-TYPE QR PAYLOAD BUILDER
+      // ==========================================
+      function escapeWifiField(str) {
+        return String(str).replace(/([\\;,:"])/g, '\\$1');
+      }
+
+      function buildCustomQrPayload() {
+        const type = state.activeQrType;
+
+        if (type === 'text') {
+          return dom.customTextPayload.value.trim() || 'https://x.gd';
+        }
+
+        if (type === 'wifi') {
+          const ssid = dom.wifiSsidInput.value.trim();
+          const enc = dom.wifiEncryptionSelect.value;
+          const pass = dom.wifiPasswordInput.value;
+          const hidden = dom.wifiHiddenCheck.checked ? 'true' : 'false';
+          if (!ssid) return 'WIFI:T:WPA;S:TheMuiz_WiFi;P:12345678;;';
+          const escapedSsid = escapeWifiField(ssid);
+          const escapedPass = enc === 'nopass' ? '' : escapeWifiField(pass);
+          return `WIFI:T:${enc};S:${escapedSsid};P:${escapedPass};H:${hidden};;`;
+        }
+
+        if (type === 'tel') {
+          const tel = dom.telPayloadInput.value.trim().replace(/\s+/g, '');
+          return tel ? `tel:${tel}` : 'tel:0800000000';
+        }
+
+        if (type === 'email') {
+          const to = dom.emailToInput.value.trim();
+          const subject = dom.emailSubjectInput.value.trim();
+          const body = dom.emailBodyInput.value.trim();
+          if (!to && !subject && !body) return 'mailto:contact@example.com';
+          const query = new URLSearchParams();
+          if (subject) query.set('subject', subject);
+          if (body) query.set('body', body);
+          const qs = query.toString();
+          return `mailto:${to}${qs ? '?' + qs : ''}`;
+        }
+
+        return 'https://x.gd';
+      }
+
+      // ==========================================
+      // 10. LIVE QR CODE STUDIO & HIGH-RES COMPOSITOR
+      // ==========================================
+      function setActiveQrTarget(payload, modeTag = 'Ready') {
+        state.qrPayload = payload || 'https://x.gd';
+        dom.qrModeTag.textContent = modeTag;
+        dom.activeQrValueDisplay.value = state.qrPayload;
+
+        const isHttp = /^https?:\/\//i.test(state.qrPayload);
+        dom.openActivePayloadLink.href = isHttp ? state.qrPayload : '#';
+        dom.openActivePayloadLink.classList.toggle('opacity-40', !isHttp);
+        dom.openActivePayloadLink.classList.toggle('pointer-events-none', !isHttp);
+
+        renderLiveQrStudio();
+      }
+
+      function getEffectiveEccLevel() {
+        // Force ECC Level H when Center Logo is active for 100% scan reliability
+        if (state.logoMode !== 'none') {
+          dom.qrEccSelect.value = 'H';
+          return 'H';
+        }
+        return dom.qrEccSelect.value || 'M';
+      }
+
+      function generateQrMatrixCanvas(text, size, fgColor, bgColor, eccLevel) {
+        return new Promise((resolve) => {
+          dom.qrStagingContainer.innerHTML = '';
+          const levelMap = {
+            L: QRCode.CorrectLevel.L,
+            M: QRCode.CorrectLevel.M,
+            Q: QRCode.CorrectLevel.Q,
+            H: QRCode.CorrectLevel.H
+          };
+
+          new QRCode(dom.qrStagingContainer, {
+            text: text,
+            width: size,
+            height: size,
+            colorDark: fgColor,
+            colorLight: bgColor,
+            correctLevel: levelMap[eccLevel] || QRCode.CorrectLevel.M
+          });
+
+          // QRCode.js creates a <canvas> synchronously in modern browsers
+          const stagingCanvas = dom.qrStagingContainer.querySelector('canvas');
+          if (stagingCanvas) {
+            resolve(stagingCanvas);
             return;
           }
-          localStorage.setItem(STORAGE_API_KEY, val);
-          updateApiStatusDot(val);
-          showToast('บันทึก API Key เรียบร้อยแล้ว', 'success');
-          els.apiConfigPanel.classList.add('hidden');
+
+          // Fallback if <img> rendered asynchronously
+          setTimeout(() => {
+            const img = dom.qrStagingContainer.querySelector('img');
+            const fallbackCanvas = document.createElement('canvas');
+            fallbackCanvas.width = size;
+            fallbackCanvas.height = size;
+            const ctx = fallbackCanvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, size, size);
+            if (img && img.complete) {
+              ctx.drawImage(img, 0, 0, size, size);
+            }
+            resolve(fallbackCanvas);
+          }, 40);
+        });
+      }
+
+      function drawRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function drawStarShape(ctx, cx, cy, spikes, outerR, innerR, color) {
+        let rot = (Math.PI / 2) * 3;
+        let x = cx;
+        let y = cy;
+        const step = Math.PI / spikes;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          x = cx + Math.cos(rot) * outerR;
+          y = cy + Math.sin(rot) * outerR;
+          ctx.lineTo(x, y);
+          rot += step;
+
+          x = cx + Math.cos(rot) * innerR;
+          y = cy + Math.sin(rot) * innerR;
+          ctx.lineTo(x, y);
+          rot += step;
+        }
+        ctx.lineTo(cx, cy - outerR);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      function drawHeartShape(ctx, cx, cy, size, color) {
+        ctx.save();
+        ctx.beginPath();
+        const topCurveHeight = size * 0.3;
+        const topY = cy - size * 0.42;
+        ctx.moveTo(cx, topY + topCurveHeight);
+        // left curve
+        ctx.bezierCurveTo(
+          cx, topY,
+          cx - size / 2, topY,
+          cx - size / 2, topY + topCurveHeight
+        );
+        // bottom left
+        ctx.bezierCurveTo(
+          cx - size / 2, topY + (size + topCurveHeight) / 2,
+          cx, topY + (size + topCurveHeight) / 1.35,
+          cx, topY + size
+        );
+        // bottom right
+        ctx.bezierCurveTo(
+          cx, topY + (size + topCurveHeight) / 1.35,
+          cx + size / 2, topY + (size + topCurveHeight) / 2,
+          cx + size / 2, topY + topCurveHeight
+        );
+        // right curve
+        ctx.bezierCurveTo(
+          cx + size / 2, topY,
+          cx, topY,
+          cx, topY + topCurveHeight
+        );
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      async function composeQrArtwork(targetCanvas, baseSize) {
+        const fgColor = dom.qrFgInput.value || '#000000';
+        const bgColor = dom.qrBgInput.value || '#ffffff';
+        const eccLevel = getEffectiveEccLevel();
+        const caption = dom.bottomCaptionInput.value.trim();
+
+        const padding = Math.round(baseSize * 0.08);
+        const captionAreaHeight = caption ? Math.round(baseSize * 0.14) : 0;
+        const totalWidth = baseSize + padding * 2;
+        const totalHeight = baseSize + padding * 2 + captionAreaHeight;
+
+        targetCanvas.width = totalWidth;
+        targetCanvas.height = totalHeight;
+
+        const ctx = targetCanvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // 1. Background Fill
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, totalWidth, totalHeight);
+
+        // 2. Generate & Draw QR Matrix
+        const matrixCanvas = await generateQrMatrixCanvas(
+          state.qrPayload,
+          baseSize,
+          fgColor,
+          bgColor,
+          eccLevel
+        );
+        ctx.drawImage(matrixCanvas, padding, padding, baseSize, baseSize);
+
+        // 3. Draw Center Logo Overlay (if active)
+        if (state.logoMode !== 'none') {
+          const boxSize = Math.round(baseSize * 0.23);
+          const boxX = Math.round((totalWidth - boxSize) / 2);
+          const boxY = Math.round(padding + (baseSize - boxSize) / 2);
+          const radius = Math.round(boxSize * 0.22);
+
+          // Rounded Backing Badge
+          ctx.save();
+          drawRoundedRect(ctx, boxX, boxY, boxSize, boxSize, radius);
+          ctx.fillStyle = bgColor;
+          ctx.fill();
+          ctx.lineWidth = Math.max(2, Math.round(baseSize * 0.008));
+          ctx.strokeStyle = fgColor;
+          ctx.stroke();
+          ctx.restore();
+
+          const cx = boxX + boxSize / 2;
+          const cy = boxY + boxSize / 2;
+
+          if (state.logoMode === 'star') {
+            drawStarShape(ctx, cx, cy, 5, boxSize * 0.34, boxSize * 0.16, '#f59e0b');
+          } else if (state.logoMode === 'heart') {
+            drawHeartShape(ctx, cx, cy, boxSize * 0.58, '#f43f5e');
+          } else if (state.logoMode === 'text') {
+            const label = (dom.centerTextLogoInput.value.trim() || 'MUIZ').toUpperCase();
+            const fontSize = Math.round(boxSize * (label.length > 4 ? 0.25 : 0.32));
+            ctx.save();
+            ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = fgColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, cx, cy + 1);
+            ctx.restore();
+          } else if (state.logoMode === 'image' && state.uploadedLogoImg) {
+            const inset = Math.round(boxSize * 0.14);
+            const imgDrawSize = boxSize - inset * 2;
+            ctx.save();
+            drawRoundedRect(ctx, boxX + inset, boxY + inset, imgDrawSize, imgDrawSize, Math.round(radius * 0.6));
+            ctx.clip();
+            ctx.drawImage(state.uploadedLogoImg, boxX + inset, boxY + inset, imgDrawSize, imgDrawSize);
+            ctx.restore();
+          }
+        }
+
+        // 4. Draw Bottom Caption (if provided)
+        if (caption) {
+          const fontSize = Math.max(14, Math.round(baseSize * 0.052));
+          ctx.save();
+          ctx.font = `600 ${fontSize}px "Sarabun", sans-serif`;
+          ctx.fillStyle = fgColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const textY = padding + baseSize + captionAreaHeight * 0.45;
+          ctx.fillText(caption, totalWidth / 2, textY, totalWidth - padding * 1.5);
+          ctx.restore();
+        }
+      }
+
+      async function renderLiveQrStudio() {
+        await composeQrArtwork(dom.liveQrCanvas, 240);
+      }
+
+      // ==========================================
+      // 11. HISTORY VAULT MANAGEMENT
+      // ==========================================
+      function loadHistoryFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
+          state.history = raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          state.history = [];
+        }
+        renderHistoryVault();
+      }
+
+      function persistHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+        } catch (_) {
+          // Handle quota exceeded gracefully
+        }
+        renderHistoryVault();
+      }
+
+      function recordHistoryEntry(entry) {
+        // Deduplicate by primaryUrl
+        state.history = state.history.filter(item => item.primaryUrl !== entry.primaryUrl);
+        state.history.unshift({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          type: entry.type, // 'shorten' | 'article' | 'image'
+          primaryUrl: entry.primaryUrl,
+          secondaryUrl: entry.secondaryUrl || '',
+          thumbUrl: entry.thumbUrl || '',
+          label: entry.label || '',
+          createdAt: new Date().toISOString()
         });
 
-        els.resetApiKeyBtn.addEventListener('click', () => {
-          els.apiKeyInput.value = DEFAULT_API_KEY;
-          localStorage.setItem(STORAGE_API_KEY, DEFAULT_API_KEY);
-          updateApiStatusDot(DEFAULT_API_KEY);
-          showToast('คืนค่า API Key เริ่มต้นเรียบร้อยแล้ว', 'info');
+        if (state.history.length > 120) {
+          state.history.pop();
+        }
+        persistHistory();
+      }
+
+      function formatThaiDateTime(iso) {
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit' }) +
+            ' ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function renderHistoryVault() {
+        dom.historyTotalBadge.textContent = state.history.length;
+
+        const keyword = state.historySearch.trim().toLowerCase();
+        const filtered = state.history.filter(item => {
+          const matchType = state.historyFilter === 'all' || item.type === state.historyFilter;
+          if (!matchType) return false;
+          if (!keyword) return true;
+          return (
+            item.primaryUrl.toLowerCase().includes(keyword) ||
+            item.secondaryUrl.toLowerCase().includes(keyword) ||
+            item.label.toLowerCase().includes(keyword)
+          );
         });
 
-        // URL Input Actions
-        els.originalUrl.addEventListener('input', () => {
-          els.clearUrlBtn.classList.toggle('hidden', els.originalUrl.value.length === 0);
-          els.urlErrorMsg.classList.add('hidden');
+        if (filtered.length === 0) {
+          dom.historyVaultList.innerHTML = '';
+          dom.historyEmptyState.classList.remove('hidden');
+          dom.historyEmptyState.querySelector('p').textContent = keyword
+            ? 'ไม่พบรายการที่ตรงกับคำค้นหาของคุณ'
+            : 'ยังไม่มีประวัติการสร้างลิงก์หรืออัปโหลดรูปภาพในเครื่องนี้';
+          dom.historyVaultList.appendChild(dom.historyEmptyState);
+          return;
+        }
+
+        dom.historyEmptyState.classList.add('hidden');
+        dom.historyVaultList.innerHTML = filtered.map(item => {
+          const isImage = item.type === 'image';
+          const isArticle = item.type === 'article';
+          const badgeHtml = isImage
+            ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">รูปภาพ ImgBB</span>'
+            : isArticle
+              ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">บทความออนไลน์</span>'
+              : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">ลิงก์ย่อ X.gd</span>';
+
+          const thumbHtml = isImage && item.thumbUrl
+            ? `<img src="${escapeHtml(item.thumbUrl)}" alt="Thumbnail" onerror="this.style.display='none'" class="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0">`
+            : isArticle
+              ? `<div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 shrink-0"><i class="fa-solid fa-file-lines text-base"></i></div>`
+              : `<div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-indigo-400 shrink-0"><i class="fa-solid fa-link text-base"></i></div>`;
+
+          const subtitleText = isArticle && item.label
+            ? `${item.label} • ${item.secondaryUrl}`
+            : (item.secondaryUrl || item.label);
+
+          return `
+            <div class="bg-slate-950/85 hover:bg-slate-950 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 smooth">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                ${thumbHtml}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <a href="${escapeHtml(item.primaryUrl)}" target="_blank" rel="noopener noreferrer" class="font-mono text-xs sm:text-sm font-bold text-cyan-300 hover:underline truncate">
+                      ${escapeHtml(item.primaryUrl)}
+                    </a>
+                    ${badgeHtml}
+                    <span class="text-[10px] font-mono text-slate-500">${formatThaiDateTime(item.createdAt)}</span>
+                  </div>
+                  <p class="text-xs text-slate-400 font-mono truncate mt-1" title="${escapeHtml(subtitleText)}">
+                    ${escapeHtml(subtitleText)}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                <button type="button" data-hist-action="qr" data-id="${item.id}" title="โหลดเข้า QR Code Studio"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1 smooth">
+                  <i class="fa-solid fa-qrcode"></i>
+                  <span>สร้าง QR</span>
+                </button>
+                <button type="button" data-hist-action="copy" data-url="${escapeHtml(item.primaryUrl)}" title="คัดลอกลิงก์"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1 smooth">
+                  <i class="fa-regular fa-copy"></i>
+                  <span>คัดลอก</span>
+                </button>
+                <button type="button" data-hist-action="delete" data-id="${item.id}" title="ลบรายการ"
+                  class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-xs smooth">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==========================================
+      // 12. EVENT LISTENERS BINDING
+      // ==========================================
+      function bindEvents() {
+        // Close inline banner
+        dom.closeBannerBtn.addEventListener('click', () => {
+          dom.bannerContainer.classList.add('hidden');
         });
 
-        els.clearUrlBtn.addEventListener('click', () => {
-          els.originalUrl.value = '';
-          els.clearUrlBtn.classList.add('hidden');
-          els.urlErrorMsg.classList.add('hidden');
-          els.originalUrl.focus();
+        // Switch 4 Main Workspace Tabs
+        dom.modeTabs.forEach(tab => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.tab;
+            state.activeTab = target;
+
+            dom.modeTabs.forEach(btn => {
+              const active = btn.dataset.tab === target;
+              btn.setAttribute('aria-selected', String(active));
+              btn.className = active
+                ? 'mode-tab py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md smooth'
+                : 'mode-tab py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70 smooth';
+            });
+
+            dom.tabPanels.forEach(panel => {
+              panel.classList.toggle('hidden', panel.id !== `panel-${target}`);
+            });
+
+            if (target === 'customqr') {
+              setActiveQrTarget(buildCustomQrPayload(), 'Custom QR');
+            }
+          });
         });
 
-        els.pasteUrlBtn.addEventListener('click', async () => {
+        // ------------------------------------------
+        // TAB 1 EVENTS: X.GD URL SHORTENER
+        // ------------------------------------------
+        dom.longUrlInput.addEventListener('input', () => {
+          dom.clearLongUrlBtn.classList.toggle('hidden', dom.longUrlInput.value.length === 0);
+          dom.longUrlError.classList.add('hidden');
+        });
+
+        dom.clearLongUrlBtn.addEventListener('click', () => {
+          dom.longUrlInput.value = '';
+          dom.clearLongUrlBtn.classList.add('hidden');
+          dom.longUrlError.classList.add('hidden');
+          dom.longUrlInput.focus();
+        });
+
+        dom.pasteLongUrlBtn.addEventListener('click', async () => {
           try {
             const text = await navigator.clipboard.readText();
-            if (text) {
-              els.originalUrl.value = text.trim();
-              els.clearUrlBtn.classList.remove('hidden');
-              els.urlErrorMsg.classList.add('hidden');
-              showToast('วางลิงก์จากคลิปบอร์ดแล้ว', 'info');
+            if (text && text.trim()) {
+              dom.longUrlInput.value = text.trim();
+              dom.clearLongUrlBtn.classList.remove('hidden');
+              dom.longUrlError.classList.add('hidden');
+              notify('วางลิงก์จากคลิปบอร์ดเรียบร้อยแล้ว', 'info');
             } else {
-              showToast('ไม่พบข้อความในคลิปบอร์ด', 'warning');
+              notify('ไม่พบข้อความในคลิปบอร์ด', 'warning');
             }
-          } catch {
-            showToast('เบราว์เซอร์ไม่อนุญาตให้เข้าถึงคลิปบอร์ดอัตโนมัติ กรุณากด Ctrl+V', 'warning');
-            els.originalUrl.focus();
+          } catch (_) {
+            notify('เบราว์เซอร์จำกัดการเข้าถึงคลิปบอร์ดอัตโนมัติ กรุณากด Ctrl+V', 'warning');
+            dom.longUrlInput.focus();
           }
         });
 
-        // Custom Alias Input & Randomize
-        els.customAlias.addEventListener('input', () => {
-          const val = els.customAlias.value;
-          els.aliasCounter.textContent = `${val.length} / 15`;
-          const check = validateCustomAlias(val);
-          if (!check.valid) {
-            els.aliasValidationHint.textContent = check.message;
-            els.aliasValidationHint.className = 'text-rose-400';
+        dom.shortIdInput.addEventListener('input', () => {
+          const val = dom.shortIdInput.value;
+          dom.shortIdCounter.textContent = `${val.length} / 15`;
+          const check = validateAlias(val);
+          if (!check.ok) {
+            dom.shortIdHint.textContent = check.msg;
+            dom.shortIdHint.className = 'text-[11px] text-rose-400';
           } else {
-            els.aliasValidationHint.textContent = 'ใช้ได้เฉพาะ a-z, A-Z, 0-9 และ _ (ความยาว 6-15 ตัวอักษร)';
-            els.aliasValidationHint.className = 'text-slate-500';
+            dom.shortIdHint.textContent = 'รองรับ A-Z, a-z, 0-9 และ _ ความยาว 6-15 ตัวอักษร (เว้นว่างไว้เพื่อสุ่ม)';
+            dom.shortIdHint.className = 'text-[11px] text-slate-400';
           }
         });
 
-        els.randomAliasBtn.addEventListener('click', () => {
-          const rnd = generateRandomAlias(8);
-          els.customAlias.value = rnd;
-          els.customAlias.dispatchEvent(new Event('input'));
+        dom.generateAliasBtn.addEventListener('click', () => {
+          dom.shortIdInput.value = generateRandomSlug(8);
+          dom.shortIdInput.dispatchEvent(new Event('input'));
         });
 
-        // Analytics & Bot Filter dependency
-        els.analyticsToggle.addEventListener('change', () => {
-          const enabled = els.analyticsToggle.checked;
-          els.filterBotsToggle.disabled = !enabled;
-          if (!enabled) {
-            els.filterBotsToggle.checked = false;
-            els.filterBotsWrapper.classList.add('opacity-40', 'pointer-events-none');
+        dom.analyticsCheck.addEventListener('change', () => {
+          const on = dom.analyticsCheck.checked;
+          dom.filterBotsCheck.disabled = !on;
+          if (!on) {
+            dom.filterBotsCheck.checked = false;
+            dom.botFilterRow.classList.add('opacity-40', 'pointer-events-none');
           } else {
-            els.filterBotsWrapper.classList.remove('opacity-40', 'pointer-events-none');
+            dom.botFilterRow.classList.remove('opacity-40', 'pointer-events-none');
           }
         });
 
-        // Submit Form: Shorten via X.gd API
-        els.shortenForm.addEventListener('submit', async (e) => {
+        dom.shortenForm.addEventListener('submit', async (e) => {
           e.preventDefault();
 
-          const validUrl = normalizeAndValidateUrl(els.originalUrl.value);
+          const validUrl = normalizeUrl(dom.longUrlInput.value);
           if (!validUrl) {
-            els.urlErrorMsg.classList.remove('hidden');
-            els.originalUrl.focus();
-            showToast('กรุณากรอกลิงก์ URL ปลายทางให้ถูกต้อง', 'error');
+            dom.longUrlError.classList.remove('hidden');
+            dom.longUrlInput.focus();
+            notify('กรุณากรอก URL ปลายทางให้ถูกต้อง', 'error');
             return;
           }
-          els.originalUrl.value = validUrl;
+          dom.longUrlInput.value = validUrl;
 
-          const aliasVal = els.customAlias.value.trim();
-          const aliasCheck = validateCustomAlias(aliasVal);
-          if (!aliasCheck.valid) {
-            els.customAlias.focus();
-            showToast(aliasCheck.message, 'error');
+          const alias = dom.shortIdInput.value.trim();
+          const aliasCheck = validateAlias(alias);
+          if (!aliasCheck.ok) {
+            dom.shortIdInput.focus();
+            notify(aliasCheck.msg, 'error');
             return;
           }
 
-          const apiKey = els.apiKeyInput.value.trim() || DEFAULT_API_KEY;
-          const analytics = els.analyticsToggle.checked;
-          const filterbots = analytics ? els.filterBotsToggle.checked : false;
-
-          // Build Query Parameters according to X.gd v1.0 spec
-          const params = {
-            url: validUrl,
-            key: apiKey,
-            analytics: String(analytics),
-            filterbots: String(filterbots)
-          };
-          if (aliasVal) {
-            params.shortid = aliasVal;
-          }
-
-          // Loading State
-          const originalBtnHtml = els.submitShortenBtn.innerHTML;
-          els.submitShortenBtn.disabled = true;
-          els.submitShortenBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังสร้างลิงก์ย่อ...</span>';
+          const origHtml = dom.shortenSubmitBtn.innerHTML;
+          dom.shortenSubmitBtn.disabled = true;
+          dom.shortenSubmitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังย่อลิงก์ X.gd...</span>';
 
           try {
-            const { data, viaProxy } = await callXgdShortenApi(params);
+            const { data, route } = await requestXgdShorten({
+              url: validUrl,
+              shortid: alias,
+              analytics: dom.analyticsCheck.checked,
+              filterbots: dom.filterBotsCheck.checked
+            });
 
             if (Number(data.status) === 200 && data.shorturl) {
-              displayResult({
-                shortUrl: data.shorturl,
-                originalUrl: data.originalurl || validUrl,
-                analytics: data.analytics !== undefined ? data.analytics : analytics,
-                filterbots: data.filterbots !== undefined ? data.filterbots : filterbots,
-                isQrOnly: false,
-                viaProxy
+              dom.shortenOutputBox.classList.remove('hidden');
+              dom.corsRouteBadge.textContent = route;
+              dom.shortenedResultInput.value = data.shorturl;
+              dom.visitShortResultLink.href = data.shorturl;
+              dom.shortenedOriginalText.textContent = data.originalurl || validUrl;
+
+              setActiveQrTarget(data.shorturl, 'X.gd Short Link');
+              recordHistoryEntry({
+                type: 'shorten',
+                primaryUrl: data.shorturl,
+                secondaryUrl: data.originalurl || validUrl,
+                label: alias || 'X.gd Link'
               });
 
-              addHistoryItem({
-                shortUrl: data.shorturl,
-                originalUrl: data.originalurl || validUrl,
-                analytics: data.analytics !== undefined ? data.analytics : analytics,
-                filterbots: data.filterbots !== undefined ? data.filterbots : filterbots
-              });
-
-              showToast('ย่อลิงก์สำเร็จพร้อมใช้งาน!', 'success');
+              notify('ย่อลิงก์ X.gd และอัปเดต QR Code เรียบร้อยแล้ว!', 'success');
             } else {
-              const errMsg = getApiErrorMessage(data.status, data.message);
-              showToast(errMsg, 'error');
+              notify(translateXgdStatus(data.status, data.message), 'error');
             }
           } catch (err) {
-            showToast(err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+            notify(err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ X.gd API', 'error');
           } finally {
-            els.submitShortenBtn.disabled = false;
-            els.submitShortenBtn.innerHTML = originalBtnHtml;
+            dom.shortenSubmitBtn.disabled = false;
+            dom.shortenSubmitBtn.innerHTML = origHtml;
           }
         });
 
-        // Direct QR Code Generation Only
-        els.qrOnlyBtn.addEventListener('click', () => {
-          const validUrl = normalizeAndValidateUrl(els.originalUrl.value);
-          if (!validUrl) {
-            els.urlErrorMsg.classList.remove('hidden');
-            els.originalUrl.focus();
-            showToast('กรุณากรอกลิงก์ URL ที่ต้องการสร้าง QR Code', 'error');
+        dom.copyShortResultBtn.addEventListener('click', async () => {
+          const ok = await copyToClipboard(dom.shortenedResultInput.value);
+          if (ok) notify('คัดลอกลิงก์ย่อลงคลิปบอร์ดแล้ว', 'success');
+        });
+
+        // ------------------------------------------
+        // TAB 2 EVENTS: LONG TEXT / ARTICLE PUBLISHER
+        // ------------------------------------------
+        dom.articleContentInput.addEventListener('input', () => {
+          const len = dom.articleContentInput.value.length;
+          dom.articleCharCounter.textContent = `${len.toLocaleString('th-TH')} ตัวอักษร`;
+          dom.clearArticleBtn.classList.toggle('hidden', len === 0);
+        });
+
+        dom.pasteArticleBtn.addEventListener('click', async () => {
+          try {
+            const text = await navigator.clipboard.readText();
+            if (text && text.trim()) {
+              dom.articleContentInput.value = text;
+              dom.articleContentInput.dispatchEvent(new Event('input'));
+              notify('วางข้อความจากคลิปบอร์ดเรียบร้อยแล้ว', 'info');
+            } else {
+              notify('ไม่พบข้อความในคลิปบอร์ด', 'warning');
+            }
+          } catch (_) {
+            notify('เบราว์เซอร์จำกัดการเข้าถึงคลิปบอร์ดอัตโนมัติ กรุณากด Ctrl+V ในช่องข้อความ', 'warning');
+            dom.articleContentInput.focus();
+          }
+        });
+
+        dom.clearArticleBtn.addEventListener('click', () => {
+          dom.articleContentInput.value = '';
+          dom.articleContentInput.dispatchEvent(new Event('input'));
+          dom.articleContentInput.focus();
+        });
+
+        dom.articleForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+
+          const title = dom.articleTitleInput.value.trim();
+          const authorName = dom.articleAuthorInput.value.trim();
+          const content = dom.articleContentInput.value.trim();
+          const alias = dom.articleShortIdInput.value.trim();
+
+          if (!title) {
+            dom.articleTitleInput.focus();
+            notify('กรุณากรอกหัวข้อเรื่อง / ชื่อบทความ', 'error');
             return;
           }
-          els.originalUrl.value = validUrl;
+          if (!content) {
+            dom.articleContentInput.focus();
+            notify('กรุณากรอกเนื้อหาข้อความหรือบทความที่ต้องการสร้างเว็บ', 'error');
+            return;
+          }
 
-          displayResult({
-            shortUrl: validUrl,
-            originalUrl: validUrl,
-            isQrOnly: true
-          });
-          showToast('สร้าง QR Code เรียบร้อยแล้ว', 'success');
-        });
+          const aliasCheck = validateAlias(alias);
+          if (!aliasCheck.ok) {
+            dom.articleShortIdInput.focus();
+            notify(aliasCheck.msg, 'error');
+            return;
+          }
 
-        // Result Copy & Open Actions
-        els.copyResultBtn.addEventListener('click', async () => {
-          const link = els.resultShortUrl.value;
-          const ok = await copyTextToClipboard(link);
-          if (ok) {
-            const origHtml = els.copyResultBtn.innerHTML;
-            els.copyResultBtn.innerHTML = '<i class="fa-solid fa-check"></i><span>คัดลอกแล้ว</span>';
-            els.copyResultBtn.classList.replace('bg-indigo-600', 'bg-emerald-600');
-            showToast('คัดลอกลิงก์ลงคลิปบอร์ดแล้ว', 'success');
-            setTimeout(() => {
-              els.copyResultBtn.innerHTML = origHtml;
-              els.copyResultBtn.classList.replace('bg-emerald-600', 'bg-indigo-600');
-            }, 2000);
-          } else {
-            showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', 'error');
+          const origHtml = dom.publishArticleBtn.innerHTML;
+          dom.publishArticleBtn.disabled = true;
+          dom.publishArticleBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังสร้างหน้าเว็บอ่านออนไลน์...</span>';
+
+          try {
+            // Step 1: Publish long text to Telegraph online web page
+            const telegraphUrl = await publishToTelegraph({ title, authorName, content });
+
+            // Step 2: Shorten Telegraph URL via X.gd API
+            dom.publishArticleBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังย่อลิงก์ผ่าน X.gd...</span>';
+            let finalShortUrl = telegraphUrl;
+            let shortSucceeded = false;
+            let shortWarningMsg = '';
+
+            try {
+              const shortRes = await requestXgdShorten({
+                url: telegraphUrl,
+                shortid: alias,
+                analytics: true,
+                filterbots: false
+              });
+
+              if (Number(shortRes.data.status) === 200 && shortRes.data.shorturl) {
+                finalShortUrl = shortRes.data.shorturl;
+                shortSucceeded = true;
+              } else {
+                shortWarningMsg = translateXgdStatus(shortRes.data.status, shortRes.data.message);
+              }
+            } catch (shortErr) {
+              shortWarningMsg = shortErr.message;
+            }
+
+            // Step 3: Show results & generate QR code immediately
+            dom.articleOutputBox.classList.remove('hidden');
+            dom.articleShortUrlOutput.value = finalShortUrl;
+            dom.visitArticleShortLink.href = finalShortUrl;
+            dom.articleTelegraphUrlOutput.value = telegraphUrl;
+            dom.visitArticleTelegraphLink.href = telegraphUrl;
+
+            setActiveQrTarget(finalShortUrl, shortSucceeded ? 'Article + X.gd' : 'Online Article');
+            recordHistoryEntry({
+              type: 'article',
+              primaryUrl: finalShortUrl,
+              secondaryUrl: telegraphUrl,
+              label: title
+            });
+
+            if (shortSucceeded) {
+              notify('สร้างเว็บอ่านออนไลน์ ย่อลิงก์ X.gd และสร้าง QR Code เรียบร้อยแล้ว!', 'success');
+            } else {
+              notify(`สร้างเว็บอ่านออนไลน์สำเร็จ แต่ย่อลิงก์ X.gd ไม่สำเร็จ (${shortWarningMsg}) จึงใช้ลิงก์บทความตรงแทน`, 'warning');
+            }
+          } catch (err) {
+            notify(err.message || 'เกิดข้อผิดพลาดในการสร้างหน้าเว็บอ่านออนไลน์', 'error');
+          } finally {
+            dom.publishArticleBtn.disabled = false;
+            dom.publishArticleBtn.innerHTML = origHtml;
           }
         });
 
-        // QR Studio Customization Listeners
-        els.qrFgColor.addEventListener('input', () => {
-          els.qrFgHex.textContent = els.qrFgColor.value.toUpperCase();
-          renderQrCode(currentTargetUrl);
+        // ------------------------------------------
+        // TAB 3 EVENTS: IMGBB IMAGE UPLOAD
+        // ------------------------------------------
+        dom.imageDropzone.addEventListener('click', (e) => {
+          if (e.target.closest('#removeSelectedImageBtn')) return;
+          dom.imageFileInput.click();
         });
 
-        els.qrBgColor.addEventListener('input', () => {
-          els.qrBgHex.textContent = els.qrBgColor.value.toUpperCase();
-          renderQrCode(currentTargetUrl);
+        dom.imageFileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleImageFileSelection(e.target.files[0]);
+          }
         });
 
-        els.qrLevelSelect.addEventListener('change', () => {
-          renderQrCode(currentTargetUrl);
+        dom.removeSelectedImageBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          clearSelectedImage();
         });
 
-        document.querySelectorAll('.qr-preset').forEach(btn => {
+        // Drag & Drop support
+        ['dragenter', 'dragover'].forEach(evtName => {
+          dom.imageDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.imageDropzone.classList.add('dropzone-active');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+          dom.imageDropzone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.imageDropzone.classList.remove('dropzone-active');
+          });
+        });
+
+        dom.imageDropzone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer?.files?.[0];
+          if (file) handleImageFileSelection(file);
+        });
+
+        // Global Ctrl+V Paste Image Support
+        document.addEventListener('paste', (e) => {
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          for (const item of items) {
+            if (item.type.startsWith('image/')) {
+              const file = item.getAsFile();
+              if (file) {
+                // Switch to Image tab automatically if user pasted an image
+                const imageTabBtn = document.querySelector('.mode-tab[data-tab="image"]');
+                if (imageTabBtn && state.activeTab !== 'image') {
+                  imageTabBtn.click();
+                }
+                handleImageFileSelection(file);
+                notify('วางรูปภาพจากคลิปบอร์ดเรียบร้อยแล้ว กดอัปโหลดได้เลย', 'info');
+              }
+              break;
+            }
+          }
+        });
+
+        // Upload Image & Optional Auto-Shorten via X.gd
+        dom.uploadImageBtn.addEventListener('click', async () => {
+          if (!state.selectedImageFile) return;
+
+          const origHtml = dom.uploadImageBtn.innerHTML;
+          dom.uploadImageBtn.disabled = true;
+          dom.uploadImageBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังอัปโหลดรูปภาพ...</span>';
+
+          try {
+            const imgData = await uploadImageToImgBB(state.selectedImageFile);
+            const directUrl = imgData.url;
+            const thumbUrl = imgData.thumb?.url || directUrl;
+            const deleteUrl = imgData.delete_url || '';
+
+            let finalShareUrl = directUrl;
+            let shortCreated = false;
+
+            if (dom.autoShortenImageCheck.checked) {
+              dom.uploadImageBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังย่อลิงก์ผ่าน X.gd...</span>';
+              try {
+                const shortRes = await requestXgdShorten({
+                  url: directUrl,
+                  analytics: true,
+                  filterbots: false
+                });
+                if (Number(shortRes.data.status) === 200 && shortRes.data.shorturl) {
+                  finalShareUrl = shortRes.data.shorturl;
+                  shortCreated = true;
+                }
+              } catch (_) {
+                notify('อัปโหลดรูปสำเร็จ แต่ย่อลิงก์ X.gd ไม่สำเร็จ ใช้ลิงก์รูปภาพต้นฉบับแทน', 'warning');
+              }
+            }
+
+            // Show outputs
+            dom.imageUploadOutputBox.classList.remove('hidden');
+            dom.imgDirectUrlOutput.value = directUrl;
+
+            if (shortCreated) {
+              dom.imgShortUrlRow.classList.remove('hidden');
+              dom.imgShortUrlOutput.value = finalShareUrl;
+            } else {
+              dom.imgShortUrlRow.classList.add('hidden');
+            }
+
+            if (deleteUrl) {
+              dom.imgDeleteLink.href = deleteUrl;
+              dom.imgDeleteLink.classList.remove('hidden');
+            } else {
+              dom.imgDeleteLink.classList.add('hidden');
+            }
+
+            setActiveQrTarget(finalShareUrl, shortCreated ? 'Image + X.gd' : 'ImgBB Direct');
+            recordHistoryEntry({
+              type: 'image',
+              primaryUrl: finalShareUrl,
+              secondaryUrl: directUrl,
+              thumbUrl: thumbUrl,
+              label: state.selectedImageFile.name || 'Uploaded Image'
+            });
+
+            notify(
+              shortCreated
+                ? 'อัปโหลดรูปภาพและย่อลิงก์ X.gd พร้อมสร้าง QR Code สำเร็จ!'
+                : 'อัปโหลดรูปภาพและสร้าง QR Code สำเร็จ!',
+              'success'
+            );
+          } catch (err) {
+            notify(err.message || 'เกิดข้อผิดพลาดระหว่างอัปโหลดรูปภาพ', 'error');
+          } finally {
+            dom.uploadImageBtn.disabled = false;
+            dom.uploadImageBtn.innerHTML = origHtml;
+          }
+        });
+
+        // Quick Copy Buttons inside Result Boxes
+        document.querySelectorAll('.quick-copy-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const targetInput = $(btn.dataset.copyTarget);
+            if (!targetInput) return;
+            const ok = await copyToClipboard(targetInput.value);
+            if (ok) notify('คัดลอกลิงก์ลงคลิปบอร์ดแล้ว', 'success');
+          });
+        });
+
+        // ------------------------------------------
+        // TAB 4 EVENTS: MULTI-TYPE CUSTOM QR
+        // ------------------------------------------
+        dom.qrTypeBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const type = btn.dataset.qrType;
+            state.activeQrType = type;
+
+            dom.qrTypeBtns.forEach(b => {
+              const isSelected = b.dataset.qrType === type;
+              b.className = isSelected
+                ? 'qr-type-btn py-2.5 px-3 rounded-xl border border-indigo-500 bg-indigo-500/15 text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth'
+                : 'qr-type-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 smooth';
+            });
+
+            dom.qrTypePanels.forEach(p => {
+              p.classList.toggle('hidden', p.id !== `qrInput-${type}`);
+            });
+
+            setActiveQrTarget(buildCustomQrPayload(), `QR: ${type.toUpperCase()}`);
+          });
+        });
+
+        dom.wifiEncryptionSelect.addEventListener('change', () => {
+          const isOpen = dom.wifiEncryptionSelect.value === 'nopass';
+          dom.wifiPasswordWrapper.classList.toggle('hidden', isOpen);
+          setActiveQrTarget(buildCustomQrPayload(), 'QR: WIFI');
+        });
+
+        // Live update QR on any input inside Tab 4
+        [
+          dom.customTextPayload,
+          dom.wifiSsidInput,
+          dom.wifiPasswordInput,
+          dom.wifiHiddenCheck,
+          dom.telPayloadInput,
+          dom.emailToInput,
+          dom.emailSubjectInput,
+          dom.emailBodyInput
+        ].forEach(el => {
+          const evt = el.type === 'checkbox' ? 'change' : 'input';
+          el.addEventListener(evt, () => {
+            setActiveQrTarget(buildCustomQrPayload(), `QR: ${state.activeQrType.toUpperCase()}`);
+          });
+        });
+
+        // ------------------------------------------
+        // RIGHT STUDIO EVENTS: STYLING & EXPORT
+        // ------------------------------------------
+        dom.copyActivePayloadBtn.addEventListener('click', async () => {
+          const ok = await copyToClipboard(state.qrPayload);
+          if (ok) notify('คัดลอกข้อมูล QR Code ลงคลิปบอร์ดแล้ว', 'success');
+        });
+
+        // 6 Color Presets
+        document.querySelectorAll('.qr-theme-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const fg = btn.dataset.fg;
             const bg = btn.dataset.bg;
-            els.qrFgColor.value = fg;
-            els.qrBgColor.value = bg;
-            els.qrFgHex.textContent = fg.toUpperCase();
-            els.qrBgHex.textContent = bg.toUpperCase();
-            renderQrCode(currentTargetUrl);
+            dom.qrFgInput.value = fg;
+            dom.qrBgInput.value = bg;
+            dom.qrFgLabel.textContent = fg.toUpperCase();
+            dom.qrBgLabel.textContent = bg.toUpperCase();
+            renderLiveQrStudio();
           });
         });
 
-        // Download QR PNG
-        els.downloadQrBtn.addEventListener('click', () => {
-          if (!currentTargetUrl) return;
-          const exportCanvas = createExportQrCanvas();
+        dom.qrFgInput.addEventListener('input', () => {
+          dom.qrFgLabel.textContent = dom.qrFgInput.value.toUpperCase();
+          renderLiveQrStudio();
+        });
+
+        dom.qrBgInput.addEventListener('input', () => {
+          dom.qrBgLabel.textContent = dom.qrBgInput.value.toUpperCase();
+          renderLiveQrStudio();
+        });
+
+        dom.qrEccSelect.addEventListener('change', () => {
+          if (state.logoMode !== 'none' && dom.qrEccSelect.value !== 'H') {
+            dom.qrEccSelect.value = 'H';
+            notify('คงระดับการแก้ข้อผิดพลาดไว้ที่ H (30%) เพื่อป้องกันโลโก้บังโค้ด', 'info');
+          }
+          renderLiveQrStudio();
+        });
+
+        // Center Logo Modes
+        dom.logoPresetBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mode = btn.dataset.logoMode;
+            state.logoMode = mode;
+
+            dom.logoPresetBtns.forEach(b => {
+              const active = b.dataset.logoMode === mode;
+              b.className = active
+                ? 'logo-preset-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold smooth'
+                : 'logo-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium smooth';
+            });
+
+            dom.centerTextLogoWrapper.classList.toggle('hidden', mode !== 'text');
+            renderLiveQrStudio();
+          });
+        });
+
+        dom.centerTextLogoInput.addEventListener('input', () => {
+          renderLiveQrStudio();
+        });
+
+        dom.centerLogoFileInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              state.uploadedLogoImg = img;
+              state.logoMode = 'image';
+              dom.logoPresetBtns.forEach(b => {
+                b.className = 'logo-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium smooth';
+              });
+              dom.centerTextLogoWrapper.classList.add('hidden');
+              renderLiveQrStudio();
+              notify('เพิ่มรูปโลโก้ตรงกลาง QR Code เรียบร้อยแล้ว', 'success');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        dom.bottomCaptionInput.addEventListener('input', () => {
+          renderLiveQrStudio();
+        });
+
+        // Download High-Res PNG
+        dom.downloadQrPngBtn.addEventListener('click', async () => {
+          const resSize = parseInt(dom.exportResolutionSelect.value, 10) || 1024;
+          const exportCanvas = document.createElement('canvas');
+          await composeQrArtwork(exportCanvas, resSize);
+
           const link = document.createElement('a');
-          const slug = currentTargetUrl.split('/').pop().replace(/[^a-zA-Z0-9_-]/g, '') || 'qrcode';
-          link.download = `xgd-qr-${slug}-${els.qrSizeSelect.value}px.png`;
+          link.download = `themuiz-qr-${resSize}px-${Date.now()}.png`;
           link.href = exportCanvas.toDataURL('image/png');
           link.click();
-          showToast('ดาวน์โหลดรูปภาพ QR Code (PNG) แล้ว', 'success');
+          notify(`ดาวน์โหลดรูปภาพ QR Code (${resSize}×${resSize} px) เรียบร้อยแล้ว`, 'success');
         });
 
         // Copy QR Image to Clipboard
-        els.copyQrImageBtn.addEventListener('click', () => {
-          if (!currentTargetUrl) return;
-          const exportCanvas = createExportQrCanvas();
+        dom.copyQrClipboardBtn.addEventListener('click', async () => {
+          const resSize = parseInt(dom.exportResolutionSelect.value, 10) || 1024;
+          const exportCanvas = document.createElement('canvas');
+          await composeQrArtwork(exportCanvas, resSize);
+
           exportCanvas.toBlob(async (blob) => {
             try {
               if (navigator.clipboard && window.ClipboardItem) {
                 await navigator.clipboard.write([
                   new ClipboardItem({ 'image/png': blob })
                 ]);
-                showToast('คัดลอกรูปภาพ QR Code ลงคลิปบอร์ดแล้ว', 'success');
+                notify('คัดลอกรูปภาพ QR Code ลงคลิปบอร์ดแล้ว', 'success');
               } else {
-                throw new Error('ClipboardItem unsupported');
+                throw new Error('ClipboardItem not supported');
               }
-            } catch {
-              showToast('เบราว์เซอร์ไม่รองรับการคัดลอกรูปภาพโดยตรง กรุณากดปุ่มบันทึก PNG แทน', 'warning');
+            } catch (_) {
+              notify('เบราว์เซอร์ไม่รองรับการคัดลอกรูปภาพโดยตรง กรุณากดปุ่มบันทึกไฟล์ PNG แทน', 'warning');
             }
           }, 'image/png');
         });
 
-        // History Search & Actions
-        els.historySearchInput.addEventListener('input', (e) => {
-          renderHistoryList(e.target.value);
+        // ------------------------------------------
+        // HISTORY VAULT EVENTS
+        // ------------------------------------------
+        dom.historyFilterBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.historyFilter = btn.dataset.historyFilter;
+            dom.historyFilterBtns.forEach(b => {
+              const active = b.dataset.historyFilter === state.historyFilter;
+              b.className = active
+                ? 'history-filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold smooth'
+                : 'history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth';
+            });
+            renderHistoryVault();
+          });
         });
 
-        els.historyListContainer.addEventListener('click', async (e) => {
-          const btn = e.target.closest('button[data-action]');
+        dom.historySearchBox.addEventListener('input', (e) => {
+          state.historySearch = e.target.value;
+          renderHistoryVault();
+        });
+
+        dom.historyVaultList.addEventListener('click', async (e) => {
+          const btn = e.target.closest('button[data-hist-action]');
           if (!btn) return;
 
-          const action = btn.dataset.action;
+          const action = btn.dataset.histAction;
           if (action === 'copy') {
-            const ok = await copyTextToClipboard(btn.dataset.url);
-            if (ok) showToast('คัดลอกลิงก์เรียบร้อยแล้ว', 'success');
+            const ok = await copyToClipboard(btn.dataset.url);
+            if (ok) notify('คัดลอกลิงก์จากประวัติเรียบร้อยแล้ว', 'success');
           } else if (action === 'qr') {
-            const found = historyItems.find(i => i.id === btn.dataset.id);
-            if (found) {
-              displayResult({
-                shortUrl: found.shortUrl,
-                originalUrl: found.originalUrl,
-                analytics: found.analytics,
-                filterbots: found.filterbots,
-                isQrOnly: false
-              });
-              showToast('โหลดข้อมูล QR Code จากประวัติแล้ว', 'info');
+            const item = state.history.find(h => h.id === btn.dataset.id);
+            if (item) {
+              const tag = item.type === 'image' ? 'History Image' : item.type === 'article' ? 'History Article' : 'History Link';
+              setActiveQrTarget(item.primaryUrl, tag);
+              dom.liveQrCanvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              notify('โหลดลิงก์เข้าสู่ Live QR Studio เรียบร้อยแล้ว', 'info');
             }
           } else if (action === 'delete') {
-            historyItems = historyItems.filter(i => i.id !== btn.dataset.id);
-            saveHistory();
-            showToast('ลบรายการออกจากประวัติแล้ว', 'info');
+            state.history = state.history.filter(h => h.id !== btn.dataset.id);
+            persistHistory();
+            notify('ลบรายการออกจากประวัติแล้ว', 'info');
           }
         });
 
-        // Clear All History (Two-step confirmation button to avoid confirm())
-        let clearConfirmTimeout = null;
-        els.clearHistoryBtn.addEventListener('click', () => {
-          if (historyItems.length === 0) return;
+        // Two-step Clear History Confirmation
+        let clearHistoryTimer = null;
+        dom.clearAllHistoryBtn.addEventListener('click', () => {
+          if (state.history.length === 0) return;
 
-          if (els.clearHistoryBtn.dataset.confirming === 'true') {
-            clearTimeout(clearConfirmTimeout);
-            historyItems = [];
-            saveHistory();
-            resetClearBtnState();
-            showToast('ล้างประวัติทั้งหมดเรียบร้อยแล้ว', 'info');
+          if (dom.clearAllHistoryBtn.dataset.confirm === '1') {
+            clearTimeout(clearHistoryTimer);
+            state.history = [];
+            persistHistory();
+            resetClearHistoryBtn();
+            notify('ล้างประวัติทั้งหมดเรียบร้อยแล้ว', 'info');
           } else {
-            els.clearHistoryBtn.dataset.confirming = 'true';
-            els.clearHistoryBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i><span class="text-rose-300">กดอีกครั้งเพื่อยืนยัน</span>';
-            clearConfirmTimeout = setTimeout(resetClearBtnState, 3500);
+            dom.clearAllHistoryBtn.dataset.confirm = '1';
+            dom.clearAllHistoryBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i><span class="text-rose-300">คลิกอีกครั้งเพื่อยืนยันลบ</span>';
+            clearHistoryTimer = setTimeout(resetClearHistoryBtn, 3500);
           }
         });
 
-        function resetClearBtnState() {
-          delete els.clearHistoryBtn.dataset.confirming;
-          els.clearHistoryBtn.innerHTML = '<i class="fa-regular fa-trash-can"></i><span>ล้างประวัติ</span>';
+        function resetClearHistoryBtn() {
+          delete dom.clearAllHistoryBtn.dataset.confirm;
+          dom.clearAllHistoryBtn.innerHTML = '<i class="fa-regular fa-trash-can"></i><span>ล้างประวัติทั้งหมด</span>';
         }
 
-        // Export History to CSV
-        els.exportCsvBtn.addEventListener('click', () => {
-          if (historyItems.length === 0) {
-            showToast('ไม่มีข้อมูลประวัติสำหรับส่งออก', 'warning');
+        // Export CSV with UTF-8 BOM for Thai Support
+        dom.exportHistoryCsvBtn.addEventListener('click', () => {
+          if (state.history.length === 0) {
+            notify('ยังไม่มีข้อมูลประวัติสำหรับส่งออก', 'warning');
             return;
           }
 
-          const headers = ['Short URL', 'Original URL', 'Analytics', 'Filter Bots', 'Created At'];
-          const rows = historyItems.map(item => [
-            `"${item.shortUrl.replace(/"/g, '""')}"`,
-            `"${item.originalUrl.replace(/"/g, '""')}"`,
-            item.analytics ? 'true' : 'false',
-            item.filterbots ? 'true' : 'false',
+          const headers = ['ประเภท', 'ลิงก์หลัก (Primary URL)', 'ลิงก์รอง/ต้นฉบับ (Secondary URL)', 'ชื่อรายการ', 'วันที่สร้าง'];
+          const rows = state.history.map(item => [
+            `"${item.type === 'image' ? 'รูปภาพ ImgBB' : item.type === 'article' ? 'บทความออนไลน์' : 'ลิงก์ย่อ X.gd'}"`,
+            `"${item.primaryUrl.replace(/"/g, '""')}"`,
+            `"${(item.secondaryUrl || '').replace(/"/g, '""')}"`,
+            `"${(item.label || '').replace(/"/g, '""')}"`,
             `"${item.createdAt}"`
           ]);
 
-          const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const csvBody = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+          const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `xgd-links-history-${new Date().toISOString().slice(0, 10)}.csv`;
-          link.click();
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `TheMuiz-Studio-History-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
           URL.revokeObjectURL(url);
-          showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', 'success');
+          notify('ส่งออกประวัติเป็นไฟล์ CSV เรียบร้อยแล้ว', 'success');
+        });
+
+        // ------------------------------------------
+        // API SETTINGS MODAL EVENTS
+        // ------------------------------------------
+        dom.openApiModalBtn.addEventListener('click', () => {
+          dom.modalXgdKeyInput.value = state.xgdKey;
+          dom.modalImgbbKeyInput.value = state.imgbbKey;
+          dom.apiKeysModal.classList.remove('hidden');
+        });
+
+        dom.closeApiModalBtn.addEventListener('click', () => {
+          dom.apiKeysModal.classList.add('hidden');
+        });
+
+        dom.apiKeysModal.addEventListener('click', (e) => {
+          if (e.target === dom.apiKeysModal) {
+            dom.apiKeysModal.classList.add('hidden');
+          }
+        });
+
+        document.querySelectorAll('.toggle-pass-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const input = $(btn.dataset.togglePass);
+            if (!input) return;
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            btn.innerHTML = isPass
+              ? '<i class="fa-regular fa-eye-slash"></i>'
+              : '<i class="fa-regular fa-eye"></i>';
+          });
+        });
+
+        dom.resetDefaultKeysBtn.addEventListener('click', () => {
+          state.xgdKey = DEFAULT_XGD_KEY;
+          state.imgbbKey = DEFAULT_IMGBB_KEY;
+          dom.modalXgdKeyInput.value = DEFAULT_XGD_KEY;
+          dom.modalImgbbKeyInput.value = DEFAULT_IMGBB_KEY;
+          localStorage.setItem(STORAGE_KEYS.XGD, DEFAULT_XGD_KEY);
+          localStorage.setItem(STORAGE_KEYS.IMGBB, DEFAULT_IMGBB_KEY);
+          updateApiIndicator();
+          notify('คืนค่า API Keys เริ่มต้นเรียบร้อยแล้ว', 'info');
+        });
+
+        dom.saveModalKeysBtn.addEventListener('click', () => {
+          const newXgd = dom.modalXgdKeyInput.value.trim();
+          const newImgbb = dom.modalImgbbKeyInput.value.trim();
+
+          if (!newXgd || !newImgbb) {
+            notify('กรุณากรอก API Key ให้ครบทั้ง 2 ช่อง', 'warning');
+            return;
+          }
+
+          state.xgdKey = newXgd;
+          state.imgbbKey = newImgbb;
+          localStorage.setItem(STORAGE_KEYS.XGD, newXgd);
+          localStorage.setItem(STORAGE_KEYS.IMGBB, newImgbb);
+          updateApiIndicator();
+          dom.apiKeysModal.classList.add('hidden');
+          notify('บันทึก API Keys เรียบร้อยแล้ว', 'success');
         });
       }
 
-      // Start Application
+      // Launch App
       document.addEventListener('DOMContentLoaded', init);
     })();
   </script>
