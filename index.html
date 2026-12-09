@@ -110,11 +110,14 @@
               X.gd + ImgBB Pro
             </span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">ย่อลิงก์ความเร็วสูง • อัปโหลดรูปภาพเป็นลิงก์ • สตูดิโอสร้าง QR Code ครบวงจร</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="clearWorkspaceBtn" type="button" title="ล้างข้อมูลหน้าเว็บ" aria-label="ล้างข้อมูลหน้าเว็บ" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700/80 hover:border-rose-800 text-xs font-medium flex items-center gap-2 smooth">
+          <i class="fa-solid fa-eraser text-rose-300"></i>
+          <span class="hidden sm:inline">ล้างข้อมูลหน้าเว็บ</span>
+        </button>
         <button id="openApiModalBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 text-xs font-medium flex items-center gap-2 smooth">
           <i class="fa-solid fa-key text-cyan-400"></i>
           <span class="hidden sm:inline">ตั้งค่า API Keys</span>
@@ -124,9 +127,9 @@
     </div>
   </header>
 
-  <!-- Inline Notification Banner (Inside normal document flow, never floating/fixed) -->
-  <div id="statusBannerContainer" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 hidden">
-    <div id="statusBanner" class="rounded-xl px-4 py-3 border text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+  <!-- Centered Fixed Notification Popup -->
+  <div id="statusBannerContainer" class="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none hidden">
+    <div id="statusBanner" class="w-full max-w-lg rounded-xl px-4 py-3 border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 shadow-2xl pointer-events-auto opacity-0 translate-y-2 transition-all duration-300">
       <div class="flex items-center gap-2.5">
         <i id="statusBannerIcon" class="fa-solid fa-circle-info text-base"></i>
         <span id="statusBannerText"></span>
@@ -807,67 +810,73 @@
     </div>
 
     <!-- HISTORY VAULT SECTION -->
-    <section class="bg-[#0f172a] border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
-        <div>
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
+    <section class="bg-[#0f172a] border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <details class="group">
+        <summary class="list-none cursor-pointer flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span class="text-base font-bold text-white flex items-center gap-2">
             <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
             <span>คลังประวัติการใช้งาน (History Vault)</span>
             <span id="historyTotalBadge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">จัดเก็บอัตโนมัติในเบราว์เซอร์ของคุณ โหลดกลับมาสร้าง QR ใหม่หรือส่งออกเป็น CSV ได้ตลอดเวลา</p>
-        </div>
+          </span>
+          <i class="fa-solid fa-chevron-down text-slate-400 text-sm transition-transform duration-200 group-open:rotate-180" aria-hidden="true"></i>
+        </summary>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="exportHistoryCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 smooth">
-            <i class="fa-solid fa-file-csv text-emerald-400"></i>
-            <span>ส่งออก CSV</span>
-          </button>
-          <button id="clearAllHistoryBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 text-xs font-semibold flex items-center gap-1.5 smooth">
-            <i class="fa-regular fa-trash-can"></i>
-            <span>ล้างประวัติทั้งหมด</span>
-          </button>
-        </div>
-      </div>
+        <div class="pt-4 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <p class="text-xs text-slate-400">จัดเก็บอัตโนมัติในเบราว์เซอร์ของคุณ โหลดกลับมาสร้าง QR ใหม่หรือส่งออกเป็น CSV ได้ตลอดเวลา</p>
 
-      <!-- Filter Tabs & Search Bar -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 self-start flex-wrap">
-          <button type="button" data-history-filter="all" class="history-filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold smooth">
-            ทั้งหมด
-          </button>
-          <button type="button" data-history-filter="shorten" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
-            ลิงก์ย่อ X.gd
-          </button>
-          <button type="button" data-history-filter="article" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
-            บทความ
-          </button>
-          <button type="button" data-history-filter="image" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
-            รูปภาพ ImgBB
-          </button>
-        </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="exportHistoryCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 smooth">
+                <i class="fa-solid fa-file-csv text-emerald-400"></i>
+                <span>ส่งออก CSV</span>
+              </button>
+              <button id="clearAllHistoryBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 text-xs font-semibold flex items-center gap-1.5 smooth">
+                <i class="fa-regular fa-trash-can"></i>
+                <span>ล้างประวัติทั้งหมด</span>
+              </button>
+            </div>
+          </div>
 
-        <div class="relative flex-1 sm:max-w-xs">
-          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-          <input id="historySearchBox" type="text" placeholder="ค้นหาลิงก์ย่อ, ลิงก์ต้นฉบับ หรือชื่อไฟล์..."
-            class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none">
-        </div>
-      </div>
+          <!-- Filter Tabs & Search Bar -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 self-start flex-wrap">
+              <button type="button" data-history-filter="all" class="history-filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold smooth">
+                ทั้งหมด
+              </button>
+              <button type="button" data-history-filter="shorten" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
+                ลิงก์ย่อ X.gd
+              </button>
+              <button type="button" data-history-filter="article" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
+                บทความ
+              </button>
+              <button type="button" data-history-filter="image" class="history-filter-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold smooth">
+                รูปภาพ ImgBB
+              </button>
+            </div>
 
-      <!-- History Items Grid/List -->
-      <div id="historyVaultList" class="space-y-2.5 max-h-[450px] overflow-y-auto pr-1">
-        <div id="historyEmptyState" class="py-12 text-center text-slate-500">
-          <i class="fa-solid fa-box-open text-3xl mb-2.5 opacity-40"></i>
-          <p class="text-xs">ยังไม่มีประวัติการสร้างลิงก์หรืออัปโหลดรูปภาพในเครื่องนี้</p>
+            <div class="relative flex-1 sm:max-w-xs">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+              <input id="historySearchBox" type="text" placeholder="ค้นหาลิงก์ย่อ, ลิงก์ต้นฉบับ หรือชื่อไฟล์..."
+                class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none">
+            </div>
+          </div>
+
+          <!-- History Items Grid/List -->
+          <div id="historyVaultList" class="space-y-2.5 max-h-[450px] overflow-y-auto pr-1">
+            <div id="historyEmptyState" class="py-12 text-center text-slate-500">
+              <i class="fa-solid fa-box-open text-3xl mb-2.5 opacity-40"></i>
+              <p class="text-xs">ยังไม่มีประวัติการสร้างลิงก์หรืออัปโหลดรูปภาพในเครื่องนี้</p>
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   </main>
 
   <!-- Subtle Footer with TheMuiZ Copyright -->
   <footer class="w-full py-5 px-4 mt-auto border-t border-slate-900 text-center">
     <p class="text-[11px] text-slate-600">
-      &copy; <span id="footerYear">2026</span> TheMuiZ &bull; Link &amp; QR Studio
+      &copy; <span id="footerYear">2026</span> <a href="https://www.facebook.com/share/1PZF2xadvF/" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 transition-colors">TheMuiZ</a> | พี่มุ่ยสุดหล่อพ่อมึงตาย!!
     </p>
   </footer>
 
@@ -1090,6 +1099,9 @@
         historyVaultList: $('historyVaultList'),
         historyEmptyState: $('historyEmptyState'),
 
+        // Workspace Controls
+        clearWorkspaceBtn: $('clearWorkspaceBtn'),
+
         // API Modal
         openApiModalBtn: $('openApiModalBtn'),
         apiKeysModal: $('apiKeysModal'),
@@ -1116,6 +1128,7 @@
       // 5. NOTIFICATION & CLIPBOARD HELPERS
       // ==========================================
       let bannerTimer = null;
+      let bannerFadeTimer = null;
       function notify(message, type = 'info') {
         const styles = {
           success: {
@@ -1140,12 +1153,22 @@
         dom.banner.className = `rounded-xl px-4 py-3 border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${cfg.box}`;
         dom.bannerIcon.className = `fa-solid ${cfg.icon} text-base shrink-0`;
         dom.bannerText.textContent = message;
-        dom.bannerContainer.classList.remove('hidden');
 
         if (bannerTimer) clearTimeout(bannerTimer);
+        if (bannerFadeTimer) clearTimeout(bannerFadeTimer);
+
+        dom.banner.classList.add('opacity-0', 'translate-y-2');
+        dom.bannerContainer.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          dom.banner.classList.remove('opacity-0', 'translate-y-2');
+        });
+
         bannerTimer = setTimeout(() => {
-          dom.bannerContainer.classList.add('hidden');
-        }, 4500);
+          dom.banner.classList.add('opacity-0', 'translate-y-2');
+          bannerFadeTimer = setTimeout(() => {
+            dom.bannerContainer.classList.add('hidden');
+          }, 300);
+        }, 2000);
       }
 
       async function copyToClipboard(text) {
@@ -1421,6 +1444,7 @@
 
         const reader = new FileReader();
         reader.onload = (e) => {
+          if (state.selectedImageFile !== file) return;
           dom.selectedImageThumb.src = e.target.result;
           dom.dropzoneIdleState.classList.add('hidden');
           dom.imagePreviewState.classList.remove('hidden');
@@ -1874,11 +1898,116 @@
       }
 
       // ==========================================
-      // 12. EVENT LISTENERS BINDING
+      // 12. WORKSPACE DATA RESET
+      // ==========================================
+      function clearWorkspaceData() {
+        // Reset URL shortener inputs, options, validation UI, and result.
+        dom.shortenForm.reset();
+        dom.longUrlInput.dispatchEvent(new Event('input'));
+        dom.shortIdInput.dispatchEvent(new Event('input'));
+        dom.analyticsCheck.dispatchEvent(new Event('change'));
+        dom.shortenOutputBox.classList.add('hidden');
+        dom.shortenedResultInput.value = '';
+        dom.visitShortResultLink.href = '#';
+        dom.shortenedOriginalText.textContent = '';
+        dom.corsRouteBadge.textContent = 'Direct API';
+
+        // Reset online article inputs, counter, and published result.
+        dom.articleForm.reset();
+        dom.articleContentInput.dispatchEvent(new Event('input'));
+        dom.articleOutputBox.classList.add('hidden');
+        dom.articleShortUrlOutput.value = '';
+        dom.visitArticleShortLink.href = '#';
+        dom.articleTelegraphUrlOutput.value = '';
+        dom.visitArticleTelegraphLink.href = '#';
+
+        // Reset image selection and upload results without deleting uploaded files.
+        clearSelectedImage();
+        dom.selectedFileName.textContent = 'image.png';
+        dom.selectedFileSize.textContent = '0 KB';
+        dom.autoShortenImageCheck.checked = true;
+        dom.imageUploadOutputBox.classList.add('hidden');
+        dom.imgShortUrlRow.classList.remove('hidden');
+        dom.imgShortUrlOutput.value = '';
+        dom.imgDirectUrlOutput.value = '';
+        dom.imgDeleteLink.href = '#';
+        dom.imgDeleteLink.classList.add('hidden');
+
+        // Reset all custom QR payload fields and return to the Text / URL type.
+        dom.customTextPayload.value = '';
+        dom.wifiSsidInput.value = '';
+        dom.wifiEncryptionSelect.value = 'WPA';
+        dom.wifiPasswordInput.value = '';
+        dom.wifiHiddenCheck.checked = false;
+        dom.wifiPasswordWrapper.classList.remove('hidden');
+        dom.telPayloadInput.value = '';
+        dom.emailToInput.value = '';
+        dom.emailSubjectInput.value = '';
+        dom.emailBodyInput.value = '';
+        state.activeQrType = 'text';
+        const textQrTypeBtn = Array.from(dom.qrTypeBtns).find(btn => btn.dataset.qrType === 'text');
+        if (textQrTypeBtn) textQrTypeBtn.click();
+
+        // Restore the QR Studio's original appearance and export settings.
+        dom.qrFgInput.value = '#000000';
+        dom.qrBgInput.value = '#ffffff';
+        dom.qrFgLabel.textContent = '#000000';
+        dom.qrBgLabel.textContent = '#FFFFFF';
+        dom.qrEccSelect.value = 'M';
+        dom.centerLogoFileInput.value = '';
+        dom.centerTextLogoInput.value = 'MUIZ';
+        dom.centerTextLogoWrapper.classList.add('hidden');
+        dom.bottomCaptionInput.value = '';
+        dom.exportResolutionSelect.value = '1024';
+        state.logoMode = 'none';
+        state.uploadedLogoImg = null;
+        const noLogoBtn = Array.from(dom.logoPresetBtns).find(btn => btn.dataset.logoMode === 'none');
+        if (noLogoBtn) noLogoBtn.click();
+        dom.qrEccSelect.value = 'M';
+
+        // Return to the first workspace tab and the original QR preview.
+        const shortenTab = Array.from(dom.modeTabs).find(tab => tab.dataset.tab === 'shorten');
+        if (shortenTab) shortenTab.click();
+        setActiveQrTarget('https://x.gd', 'Ready');
+      }
+
+      // ==========================================
+      // 13. EVENT LISTENERS BINDING
       // ==========================================
       function bindEvents() {
-        // Close inline banner
+        // Clear active workspace data only; history and API credentials are kept.
+        let clearWorkspaceTimer = null;
+        dom.clearWorkspaceBtn.addEventListener('click', () => {
+          const isUploading = state.selectedImageFile && dom.uploadImageBtn.disabled;
+          if (dom.shortenSubmitBtn.disabled || dom.publishArticleBtn.disabled || isUploading) {
+            resetClearWorkspaceBtn();
+            notify('ขณะนี้ระบบกำลังประมวลผล กรุณารอให้รายการปัจจุบันเสร็จสิ้นก่อนล้างข้อมูล', 'warning');
+            return;
+          }
+
+          if (dom.clearWorkspaceBtn.dataset.confirm === '1') {
+            clearTimeout(clearWorkspaceTimer);
+            clearWorkspaceData();
+            resetClearWorkspaceBtn();
+            notify('ล้างข้อมูลหน้าเว็บเรียบร้อยแล้ว โดยไม่กระทบคลังประวัติและ API Keys', 'success');
+          } else {
+            dom.clearWorkspaceBtn.dataset.confirm = '1';
+            dom.clearWorkspaceBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i><span class="hidden sm:inline text-rose-300">คลิกอีกครั้งเพื่อยืนยัน</span>';
+            notify('คลิกปุ่มล้างข้อมูลหน้าเว็บอีกครั้งภายใน 3.5 วินาทีเพื่อยืนยัน', 'warning');
+            clearWorkspaceTimer = setTimeout(resetClearWorkspaceBtn, 3500);
+          }
+        });
+
+        function resetClearWorkspaceBtn() {
+          delete dom.clearWorkspaceBtn.dataset.confirm;
+          dom.clearWorkspaceBtn.innerHTML = '<i class="fa-solid fa-eraser text-rose-300"></i><span class="hidden sm:inline">ล้างข้อมูลหน้าเว็บ</span>';
+        }
+
+        // Close notification popup
         dom.closeBannerBtn.addEventListener('click', () => {
+          if (bannerTimer) clearTimeout(bannerTimer);
+          if (bannerFadeTimer) clearTimeout(bannerFadeTimer);
+          dom.banner.classList.add('opacity-0', 'translate-y-2');
           dom.bannerContainer.classList.add('hidden');
         });
 
@@ -2407,8 +2536,10 @@
           if (!file) return;
           const reader = new FileReader();
           reader.onload = (ev) => {
+            if (dom.centerLogoFileInput.files?.[0] !== file) return;
             const img = new Image();
             img.onload = () => {
+              if (dom.centerLogoFileInput.files?.[0] !== file) return;
               state.uploadedLogoImg = img;
               state.logoMode = 'image';
               dom.logoPresetBtns.forEach(b => {
