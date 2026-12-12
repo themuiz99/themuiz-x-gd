@@ -320,23 +320,13 @@
           </div>
 
           <form id="articleForm" class="space-y-4" novalidate>
-            <!-- Title & Author Row -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-              <div class="sm:col-span-8">
-                <label for="articleTitleInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
-                  หัวข้อเรื่อง / ชื่อบทความ <span class="text-rose-400">*</span>
-                </label>
-                <input id="articleTitleInput" type="text" maxlength="250" required placeholder="เช่น ประกาศสำคัญ, คู่มือการใช้งาน, รายละเอียดสินค้า..."
-                  class="w-full bg-slate-950 border border-slate-700/90 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none smooth">
-              </div>
-
-              <div class="sm:col-span-4">
-                <label for="articleAuthorInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
-                  ชื่อผู้เขียน (ไม่บังคับ)
-                </label>
-                <input id="articleAuthorInput" type="text" maxlength="120" placeholder="เช่น TheMuiz"
-                  class="w-full bg-slate-950 border border-slate-700/90 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none smooth">
-              </div>
+            <!-- Article Title -->
+            <div>
+              <label for="articleTitleInput" class="block text-xs font-semibold text-slate-200 mb-1.5">
+                หัวข้อเรื่อง / ชื่อบทความ <span class="text-rose-400">*</span>
+              </label>
+              <input id="articleTitleInput" type="text" maxlength="250" required placeholder="เช่น ประกาศสำคัญ, คู่มือการใช้งาน, รายละเอียดสินค้า..."
+                class="w-full bg-slate-950 border border-slate-700/90 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none smooth">
             </div>
 
             <!-- Long Text / Article Content Textarea -->
@@ -392,7 +382,7 @@
                 <i class="fa-solid fa-circle-check"></i>
                 <span>สร้างหน้าเว็บอ่านออนไลน์และย่อลิงก์ X.gd สำเร็จ!</span>
               </span>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Telegraph + X.gd</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">output.pub + X.gd</span>
             </div>
 
             <!-- Shortened X.gd Link -->
@@ -409,15 +399,15 @@
               </div>
             </div>
 
-            <!-- Full Online Article URL (Telegraph) -->
+            <!-- Full Online Article URL (output.pub) -->
             <div class="space-y-1">
               <label class="text-[11px] text-slate-400 font-medium">ลิงก์หน้าอ่านบทความต้นฉบับ (Online Article Page):</label>
               <div class="flex items-center gap-2">
-                <input id="articleTelegraphUrlOutput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-300 outline-none select-all">
-                <button type="button" data-copy-target="articleTelegraphUrlOutput" class="quick-copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth">
+                <input id="articleOriginalUrlOutput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-300 outline-none select-all">
+                <button type="button" data-copy-target="articleOriginalUrlOutput" class="quick-copy-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth">
                   <i class="fa-regular fa-copy"></i> คัดลอก
                 </button>
-                <a id="visitArticleTelegraphLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth" title="เปิดดูหน้าบทความออนไลน์">
+                <a id="visitArticleOriginalLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium shrink-0 smooth" title="เปิดดูหน้าบทความออนไลน์">
                   <i class="fa-solid fa-book-open"></i>
                 </a>
               </div>
@@ -956,14 +946,13 @@
       const STORAGE_KEYS = {
         XGD: 'themuiz_xgd_api_key_v2',
         IMGBB: 'themuiz_imgbb_api_key_v2',
-        TELEGRAPH: 'themuiz_telegraph_token_v1',
         HISTORY: 'themuiz_studio_history_v2'
       };
 
       const ENDPOINTS = {
         XGD: 'https://xgd.io/V1/shorten',
         IMGBB: 'https://api.imgbb.com/1/upload',
-        TELEGRAPH: 'https://api.telegra.ph'
+        OUTPUT_PUB: 'https://output.pub/api/publish'
       };
 
       // ==========================================
@@ -972,7 +961,6 @@
       const state = {
         xgdKey: DEFAULT_XGD_KEY,
         imgbbKey: DEFAULT_IMGBB_KEY,
-        telegraphToken: '',
         activeTab: 'shorten',
         activeQrType: 'text',
         qrPayload: 'https://x.gd',
@@ -1025,7 +1013,6 @@
         // Tab 2: Long Text / Article Online Page
         articleForm: $('articleForm'),
         articleTitleInput: $('articleTitleInput'),
-        articleAuthorInput: $('articleAuthorInput'),
         articleContentInput: $('articleContentInput'),
         articleCharCounter: $('articleCharCounter'),
         pasteArticleBtn: $('pasteArticleBtn'),
@@ -1035,8 +1022,8 @@
         articleOutputBox: $('articleOutputBox'),
         articleShortUrlOutput: $('articleShortUrlOutput'),
         visitArticleShortLink: $('visitArticleShortLink'),
-        articleTelegraphUrlOutput: $('articleTelegraphUrlOutput'),
-        visitArticleTelegraphLink: $('visitArticleTelegraphLink'),
+        articleOriginalUrlOutput: $('articleOriginalUrlOutput'),
+        visitArticleOriginalLink: $('visitArticleOriginalLink'),
 
         // Tab 3: Image to Link
         autoShortenImageCheck: $('autoShortenImageCheck'),
@@ -1223,11 +1210,9 @@
       function initApiKeys() {
         const storedXgd = localStorage.getItem(STORAGE_KEYS.XGD);
         const storedImgbb = localStorage.getItem(STORAGE_KEYS.IMGBB);
-        const storedTelegraph = localStorage.getItem(STORAGE_KEYS.TELEGRAPH);
 
         state.xgdKey = storedXgd && storedXgd.trim() ? storedXgd.trim() : DEFAULT_XGD_KEY;
         state.imgbbKey = storedImgbb && storedImgbb.trim() ? storedImgbb.trim() : DEFAULT_IMGBB_KEY;
-        state.telegraphToken = storedTelegraph && storedTelegraph.trim() ? storedTelegraph.trim() : '';
 
         // Ensure default keys are persisted immediately
         localStorage.setItem(STORAGE_KEYS.XGD, state.xgdKey);
@@ -1334,94 +1319,47 @@
       }
 
       // ==========================================
-      // 7B. TELEGRAPH ONLINE ARTICLE PUBLISHER
+      // 7B. OUTPUT.PUB ONLINE ARTICLE PUBLISHER
       // ==========================================
-      function buildTelegraphNodes(rawText) {
-        const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-        const nodes = [];
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (trimmed.length > 0) {
-            nodes.push({ tag: 'p', children: [trimmed] });
-          } else {
-            nodes.push({ tag: 'br' });
-          }
-        }
-
-        const finalNodes = nodes.length > 0 ? nodes : [{ tag: 'p', children: [String(rawText || '')] }];
-
-        return finalNodes;
+      function buildOutputPubMarkdown({ title, content }) {
+        const cleanTitle = String(title || '').replace(/[\r\n]+/g, ' ').trim();
+        const cleanContent = String(content || '').replace(/\r\n?/g, '\n').trim();
+        return `# ${cleanTitle}\n\n${cleanContent}`;
       }
 
-      async function postTelegraphEndpoint(methodName, paramsObj) {
-        const targetUrl = `${ENDPOINTS.TELEGRAPH}/${methodName}`;
-        const formBody = new URLSearchParams(paramsObj);
-
-        try {
-          const res = await fetch(targetUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: formBody
-          });
-          return await res.json();
-        } catch (_) {
-          const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
-          const resProxy = await fetch(proxyUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: formBody
-          });
-          return await resProxy.json();
-        }
-      }
-
-      async function ensureTelegraphAccessToken(authorName = 'TheMuiz') {
-        if (state.telegraphToken) return state.telegraphToken;
-
-        const accountRes = await postTelegraphEndpoint('createAccount', {
-          short_name: 'TheMuizStudio',
-          author_name: (authorName || 'TheMuiz').slice(0, 128)
+      async function publishToOutputPub({ title, content }) {
+        const res = await fetch(ENDPOINTS.OUTPUT_PUB, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            content: buildOutputPubMarkdown({ title, content }),
+            format: 'markdown'
+          })
         });
 
-        if (!accountRes || !accountRes.ok || !accountRes.result?.access_token) {
-          throw new Error(accountRes?.error || 'ไม่สามารถเชื่อมต่อระบบสร้างหน้าเว็บอ่านออนไลน์ (Telegraph) ได้');
+        let data;
+        try {
+          data = await res.json();
+        } catch (_) {
+          throw new Error(`output.pub ตอบกลับไม่ใช่ JSON (HTTP ${res.status})`);
+        }
+        if (!res.ok || !data || typeof data.url !== 'string') {
+          throw new Error(data?.error || `เผยแพร่ข้อความไปยัง output.pub ไม่สำเร็จ (HTTP ${res.status})`);
         }
 
-        state.telegraphToken = accountRes.result.access_token;
-        localStorage.setItem(STORAGE_KEYS.TELEGRAPH, state.telegraphToken);
-        return state.telegraphToken;
-      }
-
-      async function publishToTelegraph({ title, authorName, content }) {
-        let token = await ensureTelegraphAccessToken(authorName);
-        const nodesJson = JSON.stringify(buildTelegraphNodes(content));
-
-        const payload = {
-          access_token: token,
-          title: title.slice(0, 256),
-          content: nodesJson,
-          return_content: 'false'
-        };
-        if (authorName) {
-          payload.author_name = authorName.slice(0, 128);
+        let articleUrl;
+        try {
+          articleUrl = new URL(data.url);
+        } catch (_) {
+          throw new Error('output.pub ส่ง URL กลับมาไม่ถูกต้อง');
         }
-
-        let pageRes = await postTelegraphEndpoint('createPage', payload);
-
-        // Retry once with a fresh token if stored token became invalid
-        if (pageRes && !pageRes.ok && String(pageRes.error || '').includes('ACCESS_TOKEN')) {
-          state.telegraphToken = '';
-          localStorage.removeItem(STORAGE_KEYS.TELEGRAPH);
-          token = await ensureTelegraphAccessToken(authorName);
-          payload.access_token = token;
-          pageRes = await postTelegraphEndpoint('createPage', payload);
+        if (articleUrl.protocol !== 'https:' || articleUrl.hostname !== 'output.pub') {
+          throw new Error('output.pub ส่ง URL ที่ไม่ใช่โดเมน output.pub กลับมา');
         }
-
-        if (!pageRes || !pageRes.ok || !pageRes.result?.url) {
-          throw new Error(pageRes?.error || 'สร้างหน้าเว็บอ่านออนไลน์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
-        }
-
-        return pageRes.result.url;
+        return articleUrl.href;
       }
 
       // ==========================================
@@ -1918,8 +1856,8 @@
         dom.articleOutputBox.classList.add('hidden');
         dom.articleShortUrlOutput.value = '';
         dom.visitArticleShortLink.href = '#';
-        dom.articleTelegraphUrlOutput.value = '';
-        dom.visitArticleTelegraphLink.href = '#';
+        dom.articleOriginalUrlOutput.value = '';
+        dom.visitArticleOriginalLink.href = '#';
 
         // Reset image selection and upload results without deleting uploaded files.
         clearSelectedImage();
@@ -2195,7 +2133,6 @@
           e.preventDefault();
 
           const title = dom.articleTitleInput.value.trim();
-          const authorName = dom.articleAuthorInput.value.trim();
           const content = dom.articleContentInput.value.trim();
           const alias = dom.articleShortIdInput.value.trim();
 
@@ -2222,18 +2159,18 @@
           dom.publishArticleBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังสร้างหน้าเว็บอ่านออนไลน์...</span>';
 
           try {
-            // Step 1: Publish long text to Telegraph online web page
-            const telegraphUrl = await publishToTelegraph({ title, authorName, content });
+            // Step 1: Publish the article to output.pub
+            const articleUrl = await publishToOutputPub({ title, content });
 
-            // Step 2: Shorten Telegraph URL via X.gd API
+            // Step 2: Shorten the output.pub URL via the existing X.gd API
             dom.publishArticleBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>กำลังย่อลิงก์ผ่าน X.gd...</span>';
-            let finalShortUrl = telegraphUrl;
+            let finalShortUrl = articleUrl;
             let shortSucceeded = false;
             let shortWarningMsg = '';
 
             try {
               const shortRes = await requestXgdShorten({
-                url: telegraphUrl,
+                url: articleUrl,
                 shortid: alias,
                 analytics: true,
                 filterbots: false
@@ -2253,14 +2190,14 @@
             dom.articleOutputBox.classList.remove('hidden');
             dom.articleShortUrlOutput.value = finalShortUrl;
             dom.visitArticleShortLink.href = finalShortUrl;
-            dom.articleTelegraphUrlOutput.value = telegraphUrl;
-            dom.visitArticleTelegraphLink.href = telegraphUrl;
+            dom.articleOriginalUrlOutput.value = articleUrl;
+            dom.visitArticleOriginalLink.href = articleUrl;
 
             setActiveQrTarget(finalShortUrl, shortSucceeded ? 'Article + X.gd' : 'Online Article');
             recordHistoryEntry({
               type: 'article',
               primaryUrl: finalShortUrl,
-              secondaryUrl: telegraphUrl,
+              secondaryUrl: articleUrl,
               label: title
             });
 
